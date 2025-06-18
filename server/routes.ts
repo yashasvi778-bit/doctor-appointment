@@ -212,14 +212,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const predictions = await storage.predictDisease(symptomIds);
       
-      // Save assessment to database
-      const userId = req.user.id;
-      await storage.saveHealthAssessment({
-        userId,
-        symptoms: symptomIds,
-        predictedDiseases: predictions,
-        bmiData: null,
-      });
+      // Save assessment to database only if user is authenticated
+      if (req.user && req.user.id) {
+        await storage.saveHealthAssessment({
+          userId: req.user.id,
+          symptoms: symptomIds,
+          predictedDiseases: predictions,
+          bmiData: null,
+        });
+      }
 
       res.json({ predictions });
     } catch (error) {
