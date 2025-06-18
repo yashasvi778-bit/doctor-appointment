@@ -86,17 +86,31 @@ export default function Dashboard() {
     mutationFn: async (data: BMIFormData) => {
       return await apiRequest("POST", "/api/health/calculate-bmi", data);
     },
-    onSuccess: (data: any) => {
-      setBMIResults(data.bmiData);
-      toast({
-        title: "BMI Calculated",
-        description: `Your BMI is ${data.bmiData.bmi.toFixed(1)} (${data.bmiData.category})`,
-      });
+    onSuccess: (response: any) => {
+      console.log("BMI Response:", response);
+      const bmiData = response.bmiData || response;
+      
+      // Validate BMI data structure
+      if (bmiData && typeof bmiData.bmi === 'number' && bmiData.category) {
+        setBMIResults(bmiData);
+        toast({
+          title: "BMI Calculated",
+          description: `Your BMI is ${bmiData.bmi.toFixed(1)} (${bmiData.category})`,
+        });
+      } else {
+        console.error("Invalid BMI data structure:", bmiData);
+        toast({
+          title: "BMI Calculation Failed",
+          description: "Invalid response data received",
+          variant: "destructive",
+        });
+      }
     },
     onError: (error) => {
+      console.error("BMI Error:", error);
       toast({
         title: "BMI Calculation Failed",
-        description: error.message,
+        description: error.message || "Failed to calculate BMI",
         variant: "destructive",
       });
     },
@@ -586,30 +600,30 @@ export default function Dashboard() {
                       <div className="w-24 h-24 mx-auto bg-gradient-to-br from-blue-100 to-green-100 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
                         <div className="text-center">
                           <div className="text-2xl font-bold text-gray-800">
-                            {bmiResults.bmi.toFixed(1)}
+                            {bmiResults?.bmi?.toFixed(1) || 'N/A'}
                           </div>
                           <div className="text-xs text-gray-600">BMI</div>
                         </div>
                       </div>
-                      <Badge className={`${getBMIColor(bmiResults.category)} text-sm px-3 py-1`} variant="secondary">
-                        {bmiResults.category}
+                      <Badge className={`${getBMIColor(bmiResults?.category || '')} text-sm px-3 py-1`} variant="secondary">
+                        {bmiResults?.category || 'Unknown'}
                       </Badge>
                       
                       <div className="space-y-1 text-sm text-gray-600">
-                        <p><strong>Height:</strong> {bmiResults.height} cm</p>
-                        <p><strong>Weight:</strong> {bmiResults.weight} kg</p>
+                        <p><strong>Height:</strong> {bmiResults?.height || 'N/A'} cm</p>
+                        <p><strong>Weight:</strong> {bmiResults?.weight || 'N/A'} kg</p>
                       </div>
 
                       <div className={`p-3 rounded-lg text-sm ${
-                        bmiResults.category === 'Normal weight' ? 'bg-green-50 text-green-800' :
-                        bmiResults.category === 'Overweight' || bmiResults.category === 'Obese' ? 'bg-red-50 text-red-800' :
-                        bmiResults.category === 'Underweight' ? 'bg-blue-50 text-blue-800' : 'bg-yellow-50 text-yellow-800'
+                        bmiResults?.category === 'Normal weight' ? 'bg-green-50 text-green-800' :
+                        bmiResults?.category === 'Overweight' || bmiResults?.category === 'Obese' ? 'bg-red-50 text-red-800' :
+                        bmiResults?.category === 'Underweight' ? 'bg-blue-50 text-blue-800' : 'bg-yellow-50 text-yellow-800'
                       }`}>
                         <p>
-                          Your BMI indicates you are in the "{bmiResults.category}" category.
-                          {bmiResults.category === 'Normal weight' && " Great job maintaining a healthy weight!"}
-                          {bmiResults.category === 'Underweight' && " Consider consulting a nutritionist."}
-                          {(bmiResults.category === 'Overweight' || bmiResults.category === 'Obese') && " Consider lifestyle changes."}
+                          Your BMI indicates you are in the "{bmiResults?.category || 'Unknown'}" category.
+                          {bmiResults?.category === 'Normal weight' && " Great job maintaining a healthy weight!"}
+                          {bmiResults?.category === 'Underweight' && " Consider consulting a nutritionist."}
+                          {(bmiResults?.category === 'Overweight' || bmiResults?.category === 'Obese') && " Consider lifestyle changes."}
                         </p>
                       </div>
                     </div>
