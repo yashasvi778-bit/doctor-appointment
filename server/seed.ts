@@ -384,6 +384,103 @@ export async function seedDatabase() {
     await db.insert(diseaseSymptoms).values(diseaseSymptomRelations);
     console.log(`Created ${diseaseSymptomRelations.length} disease-symptom relationships`);
 
+    // Create sample medications
+    const medicationsData = [
+      {
+        name: "Amoxicillin",
+        genericName: "Amoxicillin",
+        category: "Antibiotic",
+        dosageForm: "Capsule",
+        strength: "500mg",
+        manufacturer: "Generic Pharma",
+        description: "Penicillin-type antibiotic used to treat bacterial infections"
+      },
+      {
+        name: "Ibuprofen",
+        genericName: "Ibuprofen",
+        category: "NSAID",
+        dosageForm: "Tablet",
+        strength: "200mg",
+        manufacturer: "Advil",
+        description: "Anti-inflammatory pain reliever and fever reducer"
+      },
+      {
+        name: "Acetaminophen",
+        genericName: "Acetaminophen",
+        category: "Analgesic",
+        dosageForm: "Tablet",
+        strength: "500mg",
+        manufacturer: "Tylenol",
+        description: "Pain reliever and fever reducer"
+      },
+      {
+        name: "Lisinopril",
+        genericName: "Lisinopril",
+        category: "ACE Inhibitor",
+        dosageForm: "Tablet",
+        strength: "10mg",
+        manufacturer: "Zestril",
+        description: "Blood pressure medication"
+      },
+      {
+        name: "Metformin",
+        genericName: "Metformin HCl",
+        category: "Antidiabetic",
+        dosageForm: "Tablet",
+        strength: "500mg",
+        manufacturer: "Glucophage",
+        description: "Diabetes medication to control blood sugar"
+      },
+      {
+        name: "Omeprazole",
+        genericName: "Omeprazole",
+        category: "Proton Pump Inhibitor",
+        dosageForm: "Capsule",
+        strength: "20mg",
+        manufacturer: "Prilosec",
+        description: "Acid reflux and stomach ulcer medication"
+      },
+      {
+        name: "Atorvastatin",
+        genericName: "Atorvastatin Calcium",
+        category: "Statin",
+        dosageForm: "Tablet",
+        strength: "20mg",
+        manufacturer: "Lipitor",
+        description: "Cholesterol-lowering medication"
+      },
+      {
+        name: "Albuterol",
+        genericName: "Albuterol Sulfate",
+        category: "Bronchodilator",
+        dosageForm: "Inhaler",
+        strength: "90mcg",
+        manufacturer: "ProAir",
+        description: "Asthma and COPD rescue inhaler"
+      },
+      {
+        name: "Amlodipine",
+        genericName: "Amlodipine Besylate",
+        category: "Calcium Channel Blocker",
+        dosageForm: "Tablet",
+        strength: "5mg",
+        manufacturer: "Norvasc",
+        description: "Blood pressure and chest pain medication"
+      },
+      {
+        name: "Sertraline",
+        genericName: "Sertraline HCl",
+        category: "SSRI",
+        dosageForm: "Tablet",
+        strength: "50mg",
+        manufacturer: "Zoloft",
+        description: "Antidepressant medication"
+      }
+    ];
+
+    const createdMedications = await db.insert(medications).values(medicationsData).returning();
+    console.log(`Created ${createdMedications.length} medications`);
+
     console.log("Database seeding completed successfully!");
     console.log("\nSample login credentials:");
     console.log("Patient: patient@example.com / password123");
