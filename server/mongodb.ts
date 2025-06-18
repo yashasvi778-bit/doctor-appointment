@@ -21,8 +21,13 @@ class MongoDBService {
     if (this.client) return;
 
     // Use a default MongoDB connection string for development
-    // In production, this would come from environment variables
-    const connectionString = process.env.MONGODB_URL || 'mongodb://localhost:27017/medbook';
+    // Skip MongoDB connection if no URL provided to avoid blocking server startup
+    const connectionString = process.env.MONGODB_URL;
+    
+    if (!connectionString) {
+      console.log('MongoDB URL not provided, skipping MongoDB connection');
+      return;
+    }
     
     try {
       this.client = new MongoClient(connectionString);

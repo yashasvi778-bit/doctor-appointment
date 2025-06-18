@@ -38,8 +38,10 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize MongoDB connection
-  await mongoService.connect();
+  // Initialize MongoDB connection (non-blocking)
+  mongoService.connect().catch(err => {
+    console.log('MongoDB connection failed, continuing with PostgreSQL only:', err.message);
+  });
   
   const server = await registerRoutes(app);
 
