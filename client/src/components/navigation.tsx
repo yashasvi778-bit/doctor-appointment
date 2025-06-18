@@ -77,6 +77,18 @@ export default function Navigation() {
                   Appointments
                 </Button>
               </Link>
+              <Link href="/health-assessment">
+                <Button 
+                  variant="ghost" 
+                  className={`px-3 py-2 rounded-md text-sm font-medium ${
+                    isActive("/health-assessment") 
+                      ? "text-gray-900 bg-gray-100" 
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                  }`}
+                >
+                  Health Check
+                </Button>
+              </Link>
             </div>
           </div>
 

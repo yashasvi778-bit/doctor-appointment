@@ -57,10 +57,9 @@ export default function HealthAssessment() {
 
   const diseasePredictionMutation = useMutation({
     mutationFn: async (symptomIds: number[]) => {
-      const response = await apiRequest("POST", "/api/health/predict-disease", { symptoms: symptomIds });
-      return response as { predictions: PredictionResult[] };
+      return await apiRequest("POST", "/api/health/predict-disease", { symptoms: symptomIds });
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       setPredictionResults(data.predictions);
       setActiveTab("results");
       toast({
@@ -79,10 +78,9 @@ export default function HealthAssessment() {
 
   const bmiCalculationMutation = useMutation({
     mutationFn: async (data: BMIFormData) => {
-      const response = await apiRequest("POST", "/api/health/calculate-bmi", data);
-      return response as { bmiData: BMIData };
+      return await apiRequest("POST", "/api/health/calculate-bmi", data);
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       setBMIResults(data.bmiData);
       toast({
         title: "BMI Calculated",
@@ -223,7 +221,7 @@ export default function HealthAssessment() {
                       >
                         <Checkbox
                           checked={selectedSymptoms.includes(symptom.id)}
-                          readOnly
+                          onChange={() => {}}
                         />
                         <div>
                           <p className="font-medium text-gray-900">{symptom.name}</p>

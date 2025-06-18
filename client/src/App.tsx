@@ -11,6 +11,7 @@ import Signup from "@/pages/signup";
 import Dashboard from "@/pages/dashboard";
 import Doctors from "@/pages/doctors";
 import Appointments from "@/pages/appointments";
+import HealthAssessment from "@/pages/health-assessment";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -35,6 +36,7 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/doctors" component={Doctors} />
           <Route path="/appointments" component={Appointments} />
+          <Route path="/health-assessment" component={HealthAssessment} />
           <Route component={NotFound} />
         </>
       )}

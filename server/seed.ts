@@ -226,6 +226,152 @@ export async function seedDatabase() {
     const [createdPatient] = await db.insert(users).values(patientData).returning();
     console.log(`Created sample patient: ${createdPatient.email}`);
 
+    // Create symptoms for ML disease detection
+    const symptomsData = [
+      { name: "Fever", description: "Body temperature above normal", category: "General" },
+      { name: "Headache", description: "Pain in the head or neck area", category: "Neurological" },
+      { name: "Cough", description: "Sudden expulsion of air from lungs", category: "Respiratory" },
+      { name: "Shortness of breath", description: "Difficulty breathing", category: "Respiratory" },
+      { name: "Chest pain", description: "Pain in the chest area", category: "Cardiovascular" },
+      { name: "Nausea", description: "Feeling of sickness and urge to vomit", category: "Gastrointestinal" },
+      { name: "Vomiting", description: "Forceful expulsion of stomach contents", category: "Gastrointestinal" },
+      { name: "Diarrhea", description: "Frequent loose watery bowel movements", category: "Gastrointestinal" },
+      { name: "Fatigue", description: "Extreme tiredness or exhaustion", category: "General" },
+      { name: "Muscle aches", description: "Pain in muscles", category: "Musculoskeletal" },
+      { name: "Joint pain", description: "Pain in joints", category: "Musculoskeletal" },
+      { name: "Rash", description: "Skin irritation or eruption", category: "Dermatological" },
+      { name: "Dizziness", description: "Feeling unsteady or lightheaded", category: "Neurological" },
+      { name: "Sore throat", description: "Pain in the throat", category: "Respiratory" },
+      { name: "Runny nose", description: "Nasal discharge", category: "Respiratory" },
+      { name: "Loss of appetite", description: "Reduced desire to eat", category: "General" },
+      { name: "Weight loss", description: "Unintended reduction in body weight", category: "General" },
+      { name: "Night sweats", description: "Excessive sweating during sleep", category: "General" },
+      { name: "Blurred vision", description: "Unclear or fuzzy vision", category: "Ophthalmological" },
+      { name: "Frequent urination", description: "Increased frequency of urination", category: "Urological" },
+    ];
+
+    const createdSymptoms = await db.insert(symptoms).values(symptomsData).returning();
+    console.log(`Created ${createdSymptoms.length} symptoms`);
+
+    // Create diseases with their associated symptoms
+    const diseasesData = [
+      {
+        name: "Common Cold",
+        description: "Viral infection of the upper respiratory tract",
+        severity: "Low",
+        recommendedSpecialization: "General Medicine",
+        precautions: ["Rest and stay hydrated", "Use tissues when coughing or sneezing", "Wash hands frequently", "Avoid close contact with others"]
+      },
+      {
+        name: "Influenza (Flu)",
+        description: "Viral infection affecting the respiratory system",
+        severity: "Medium",
+        recommendedSpecialization: "General Medicine",
+        precautions: ["Get plenty of rest", "Stay hydrated", "Take antiviral medications if prescribed", "Avoid contact with others"]
+      },
+      {
+        name: "Pneumonia",
+        description: "Infection that inflames air sacs in lungs",
+        severity: "High",
+        recommendedSpecialization: "Pulmonology",
+        precautions: ["Seek immediate medical attention", "Take prescribed antibiotics", "Rest and stay hydrated", "Monitor breathing carefully"]
+      },
+      {
+        name: "Gastroenteritis",
+        description: "Inflammation of the stomach and intestines",
+        severity: "Medium",
+        recommendedSpecialization: "Gastroenterology",
+        precautions: ["Stay hydrated with clear fluids", "Follow BRAT diet", "Avoid dairy and fatty foods", "Rest until symptoms improve"]
+      },
+      {
+        name: "Migraine",
+        description: "Severe recurring headache often with nausea",
+        severity: "Medium",
+        recommendedSpecialization: "Neurology",
+        precautions: ["Rest in dark, quiet room", "Apply cold compress", "Stay hydrated", "Avoid known triggers"]
+      },
+      {
+        name: "Hypertension",
+        description: "High blood pressure condition",
+        severity: "Medium",
+        recommendedSpecialization: "Cardiology",
+        precautions: ["Monitor blood pressure regularly", "Limit sodium intake", "Exercise regularly", "Take prescribed medications"]
+      },
+      {
+        name: "Diabetes Type 2",
+        description: "Metabolic disorder with high blood sugar",
+        severity: "High",
+        recommendedSpecialization: "Endocrinology",
+        precautions: ["Monitor blood sugar levels", "Follow diabetic diet", "Exercise regularly", "Take medications as prescribed"]
+      },
+      {
+        name: "Bronchitis",
+        description: "Inflammation of the bronchial tubes",
+        severity: "Medium",
+        recommendedSpecialization: "Pulmonology",
+        precautions: ["Rest and avoid exertion", "Stay hydrated", "Use humidifier", "Avoid smoking and irritants"]
+      },
+    ];
+
+    const createdDiseases = await db.insert(diseases).values(diseasesData).returning();
+    console.log(`Created ${createdDiseases.length} diseases`);
+
+    // Create disease-symptom relationships
+    const diseaseSymptomRelations = [
+      // Common Cold
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Runny nose")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Sore throat")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.5" },
+
+      // Influenza
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Muscle aches")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.6" },
+
+      // Pneumonia
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Shortness of breath")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.7" },
+
+      // Gastroenteritis
+      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Nausea")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Vomiting")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Diarrhea")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.6" },
+
+      // Migraine
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "1.0" },
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Nausea")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Blurred vision")!.id, weight: "0.6" },
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Dizziness")!.id, weight: "0.5" },
+
+      // Hypertension
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "0.6" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Dizziness")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Blurred vision")!.id, weight: "0.5" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.4" },
+
+      // Diabetes Type 2
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Frequent urination")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Weight loss")!.id, weight: "0.6" },
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Blurred vision")!.id, weight: "0.6" },
+
+      // Bronchitis
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Shortness of breath")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.6" },
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.5" },
+    ];
+
+    await db.insert(diseaseSymptoms).values(diseaseSymptomRelations);
+    console.log(`Created ${diseaseSymptomRelations.length} disease-symptom relationships`);
+
     console.log("Database seeding completed successfully!");
     console.log("\nSample login credentials:");
     console.log("Patient: patient@example.com / password123");

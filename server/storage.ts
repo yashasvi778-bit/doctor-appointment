@@ -450,7 +450,7 @@ export class DatabaseStorage implements IStorage {
             diseaseName: disease.name,
             probability,
             confidence,
-            recommendedSpecialization: disease.recommendedSpecialization,
+            recommendedSpecialization: disease.recommendedSpecialization || undefined,
             precautions: disease.precautions || []
           });
         }
