@@ -436,6 +436,62 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
+          {/* Personal Info Section */}
+          <Card className="mb-8 bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-800 dark:to-gray-800 border-slate-200 dark:border-slate-700">
+            <CardHeader className="text-center">
+              <CardTitle className="text-2xl font-bold text-gray-900 dark:text-white">
+                About Me
+              </CardTitle>
+              <CardDescription className="text-gray-600 dark:text-gray-300 text-lg">
+                Your personal health profile and information
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col items-center space-y-6">
+                <div className="w-32 h-32 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-lg">
+                  {user?.firstName ? user.firstName.charAt(0).toUpperCase() : 'U'}
+                </div>
+                
+                <div className="text-center space-y-2">
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                    {user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User Profile'}
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    {user?.email || 'No email provided'}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-md">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg text-center">
+                    <div className="text-blue-600 dark:text-blue-400 font-semibold">Account Type</div>
+                    <div className="text-gray-900 dark:text-white">Patient</div>
+                  </div>
+                  
+                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg text-center">
+                    <div className="text-green-600 dark:text-green-400 font-semibold">Member Since</div>
+                    <div className="text-gray-900 dark:text-white">
+                      {user?.createdAt ? new Date(user.createdAt).getFullYear() : 'Recently'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="w-full max-w-md space-y-2">
+                  <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <span className="text-gray-600 dark:text-gray-300">Total Appointments</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">
+                      {upcomingAppointments?.length || 0}
+                    </span>
+                  </div>
+                  
+                  <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <span className="text-gray-600 dark:text-gray-300">Health Assessments</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">Available</span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Patient Reviews Section */}
           <Card>
             <CardHeader>

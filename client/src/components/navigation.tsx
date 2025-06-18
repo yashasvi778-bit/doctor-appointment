@@ -83,10 +83,10 @@ export default function Navigation() {
               <Link href="/health-assessment">
                 <Button 
                   variant="ghost" 
-                  className={`px-3 py-2 rounded-md text-sm font-medium ${
+                  className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                     isActive("/health-assessment") 
-                      ? "text-gray-900 bg-gray-100" 
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                      ? "text-gray-900 dark:text-white bg-gray-100 dark:bg-gray-800" 
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800"
                   }`}
                 >
                   Health Check

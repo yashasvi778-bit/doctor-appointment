@@ -120,6 +120,8 @@ Changelog:
 - June 18, 2025. Added ML disease prediction system with symptom-based analysis and BMI calculator
 - June 18, 2025. Completed health assessment center with 20 symptoms, 8 diseases, and AI prediction algorithms
 - June 18, 2025. Implemented comprehensive prescription management system with medication library, prescription tracking, and doctor-patient workflow
+- June 18, 2025. Removed all prescription functionality per user request and fixed BMI calculator JSON parsing
+- June 18, 2025. Added dark mode functionality with theme toggle and personal info section displaying user profile details
 
 ## User Preferences
 
