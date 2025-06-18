@@ -27,13 +27,13 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table.
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+// User storage table with independent authentication
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().notNull(),
-  email: varchar("email").unique(),
-  firstName: varchar("first_name"),
-  lastName: varchar("last_name"),
+  id: serial("id").primaryKey(),
+  email: varchar("email").unique().notNull(),
+  password: varchar("password").notNull(),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
   profileImageUrl: varchar("profile_image_url"),
   userType: varchar("user_type").notNull().default("patient"), // "patient" or "doctor"
   createdAt: timestamp("created_at").defaultNow(),
@@ -49,7 +49,7 @@ export const specializations = pgTable("specializations", {
 
 export const doctors = pgTable("doctors", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   specializationId: integer("specialization_id").notNull().references(() => specializations.id),
   licenseNumber: varchar("license_number").notNull().unique(),
   experience: integer("experience"), // years of experience
@@ -64,7 +64,7 @@ export const doctors = pgTable("doctors", {
 
 export const appointments = pgTable("appointments", {
   id: serial("id").primaryKey(),
-  patientId: varchar("patient_id").notNull().references(() => users.id),
+  patientId: integer("patient_id").notNull().references(() => users.id),
   doctorId: integer("doctor_id").notNull().references(() => doctors.id),
   appointmentDate: date("appointment_date").notNull(),
   appointmentTime: time("appointment_time").notNull(),
@@ -126,6 +126,25 @@ export const doctorAvailabilityRelations = relations(doctorAvailability, ({ one 
 }));
 
 // Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+export const signupSchema = insertUserSchema.extend({
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
 export const insertSpecializationSchema = createInsertSchema(specializations).omit({
   id: true,
   createdAt: true,

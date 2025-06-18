@@ -16,9 +16,13 @@ import {
   type AppointmentWithDetails,
   type DoctorAvailability,
   type InsertDoctorAvailability,
+  loginSchema,
+  signupSchema,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, desc, asc } from "drizzle-orm";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
 
 // Interface for storage operations
 export interface IStorage {
