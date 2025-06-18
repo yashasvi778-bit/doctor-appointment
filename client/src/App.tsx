@@ -29,6 +29,7 @@ function Router() {
           <Route path="/" component={Landing} />
           <Route path="/login" component={Login} />
           <Route path="/signup" component={Signup} />
+          <Route path="/health-assessment" component={HealthAssessment} />
           <Route component={NotFound} />
         </>
       ) : (
