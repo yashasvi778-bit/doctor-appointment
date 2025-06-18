@@ -111,6 +111,7 @@ export default function HealthAssessment() {
     },
     onSuccess: (data: any) => {
       setBMIResults(data.bmiData);
+      setActiveTab("insights"); // Switch to insights tab to show results
       toast({
         title: "BMI Calculated",
         description: `Your BMI is ${data.bmiData.bmi.toFixed(1)} (${data.bmiData.category})`,

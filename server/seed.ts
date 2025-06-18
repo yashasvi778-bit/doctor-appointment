@@ -268,53 +268,60 @@ export async function seedDatabase() {
     // Create diseases with their associated symptoms
     const diseasesData = [
       {
-        name: "Common Cold",
-        description: "Viral infection of the upper respiratory tract",
-        severity: "Low",
-        recommendedSpecialization: "General Medicine",
-        precautions: ["Rest and stay hydrated", "Use tissues when coughing or sneezing", "Wash hands frequently", "Avoid close contact with others"]
+        name: "Diabetes Type 2",
+        description: "Metabolic disorder characterized by high blood sugar levels",
+        severity: "High",
+        recommendedSpecialization: "Endocrinology",
+        precautions: ["Monitor blood sugar regularly", "Follow diabetic diet plan", "Exercise regularly", "Take prescribed medications", "Regular medical checkups"]
       },
       {
-        name: "Influenza (Flu)",
-        description: "Viral infection affecting the respiratory system",
+        name: "Tuberculosis (TB)",
+        description: "Bacterial infection primarily affecting the lungs",
+        severity: "High",
+        recommendedSpecialization: "Pulmonology",
+        precautions: ["Complete full course of antibiotics", "Isolate until non-infectious", "Wear mask in public", "Improve ventilation", "Regular follow-up tests"]
+      },
+      {
+        name: "Lung Cancer",
+        description: "Malignant tumor in lung tissue",
+        severity: "Very High",
+        recommendedSpecialization: "Oncology",
+        precautions: ["Immediate medical evaluation", "Avoid smoking and secondhand smoke", "Follow treatment plan strictly", "Regular imaging studies", "Palliative care if needed"]
+      },
+      {
+        name: "Breast Cancer",
+        description: "Malignant tumor in breast tissue",
+        severity: "Very High",
+        recommendedSpecialization: "Oncology",
+        precautions: ["Immediate oncology consultation", "Regular mammograms", "Follow treatment protocol", "Emotional support", "Lifestyle modifications"]
+      },
+      {
+        name: "Viral Fever",
+        description: "Fever caused by viral infections",
         severity: "Medium",
         recommendedSpecialization: "General Medicine",
-        precautions: ["Get plenty of rest", "Stay hydrated", "Take antiviral medications if prescribed", "Avoid contact with others"]
+        precautions: ["Rest and hydration", "Monitor temperature", "Take antipyretics if needed", "Avoid contact with others", "Seek care if fever persists"]
+      },
+      {
+        name: "Malaria",
+        description: "Parasitic disease transmitted by mosquitoes",
+        severity: "High",
+        recommendedSpecialization: "Infectious Disease",
+        precautions: ["Immediate antimalarial treatment", "Use mosquito nets", "Eliminate standing water", "Take prophylaxis in endemic areas", "Monitor for complications"]
       },
       {
         name: "Pneumonia",
-        description: "Infection that inflames air sacs in lungs",
+        description: "Infection causing inflammation in lung air sacs",
         severity: "High",
         recommendedSpecialization: "Pulmonology",
-        precautions: ["Seek immediate medical attention", "Take prescribed antibiotics", "Rest and stay hydrated", "Monitor breathing carefully"]
+        precautions: ["Complete antibiotic course", "Rest and hydration", "Monitor breathing", "Vaccination for prevention", "Immediate care for severe symptoms"]
       },
       {
-        name: "Gastroenteritis",
-        description: "Inflammation of the stomach and intestines",
-        severity: "Medium",
-        recommendedSpecialization: "Gastroenterology",
-        precautions: ["Stay hydrated with clear fluids", "Follow BRAT diet", "Avoid dairy and fatty foods", "Rest until symptoms improve"]
-      },
-      {
-        name: "Migraine",
-        description: "Severe recurring headache often with nausea",
-        severity: "Medium",
-        recommendedSpecialization: "Neurology",
-        precautions: ["Rest in dark, quiet room", "Apply cold compress", "Stay hydrated", "Avoid known triggers"]
-      },
-      {
-        name: "Hypertension",
-        description: "High blood pressure condition",
-        severity: "Medium",
-        recommendedSpecialization: "Cardiology",
-        precautions: ["Monitor blood pressure regularly", "Limit sodium intake", "Exercise regularly", "Take prescribed medications"]
-      },
-      {
-        name: "Diabetes Type 2",
-        description: "Metabolic disorder with high blood sugar",
+        name: "Heart Disease",
+        description: "Cardiovascular conditions affecting heart function",
         severity: "High",
-        recommendedSpecialization: "Endocrinology",
-        precautions: ["Monitor blood sugar levels", "Follow diabetic diet", "Exercise regularly", "Take medications as prescribed"]
+        recommendedSpecialization: "Cardiology",
+        precautions: ["Regular cardiac monitoring", "Heart-healthy diet", "Regular exercise", "Medication compliance", "Stress management"]
       },
       {
         name: "Bronchitis",
@@ -328,57 +335,62 @@ export async function seedDatabase() {
     const createdDiseases = await db.insert(diseases).values(diseasesData).returning();
     console.log(`Created ${createdDiseases.length} diseases`);
 
-    // Create disease-symptom relationships
+    // Create disease-symptom relationships for real diseases
     const diseaseSymptomRelations = [
-      // Common Cold
-      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Runny nose")!.id, weight: "0.9" },
-      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Sore throat")!.id, weight: "0.8" },
-      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.7" },
-      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.5" },
+      // Diabetes Type 2
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Frequent urination")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Weight loss")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Blurred vision")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[0].id, symptomId: createdSymptoms.find(s => s.name === "Loss of appetite")!.id, weight: "0.6" },
 
-      // Influenza
-      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.9" },
-      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Muscle aches")!.id, weight: "0.8" },
-      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.8" },
-      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "0.7" },
-      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.6" },
+      // Tuberculosis (TB)
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Weight loss")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Night sweats")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[1].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.6" },
 
-      // Pneumonia
-      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.9" },
-      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Shortness of breath")!.id, weight: "0.9" },
+      // Lung Cancer
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Shortness of breath")!.id, weight: "0.8" },
       { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.8" },
-      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Weight loss")!.id, weight: "0.7" },
       { diseaseId: createdDiseases[2].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.7" },
 
-      // Gastroenteritis
-      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Nausea")!.id, weight: "0.9" },
-      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Vomiting")!.id, weight: "0.8" },
-      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Diarrhea")!.id, weight: "0.8" },
-      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.6" },
+      // Breast Cancer
+      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Weight loss")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[3].id, symptomId: createdSymptoms.find(s => s.name === "Loss of appetite")!.id, weight: "0.6" },
 
-      // Migraine
-      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "1.0" },
-      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Nausea")!.id, weight: "0.7" },
-      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Blurred vision")!.id, weight: "0.6" },
-      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Dizziness")!.id, weight: "0.5" },
+      // Viral Fever
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "1.0" },
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Muscle aches")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[4].id, symptomId: createdSymptoms.find(s => s.name === "Loss of appetite")!.id, weight: "0.6" },
 
-      // Hypertension
-      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "0.6" },
-      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Dizziness")!.id, weight: "0.7" },
-      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Blurred vision")!.id, weight: "0.5" },
-      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.4" },
+      // Malaria
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Headache")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Muscle aches")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Nausea")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[5].id, symptomId: createdSymptoms.find(s => s.name === "Vomiting")!.id, weight: "0.6" },
 
-      // Diabetes Type 2
-      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Frequent urination")!.id, weight: "0.8" },
+      // Pneumonia
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Fever")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Shortness of breath")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.8" },
       { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.7" },
-      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Weight loss")!.id, weight: "0.6" },
-      { diseaseId: createdDiseases[6].id, symptomId: createdSymptoms.find(s => s.name === "Blurred vision")!.id, weight: "0.6" },
 
-      // Bronchitis
-      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Cough")!.id, weight: "0.9" },
-      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Shortness of breath")!.id, weight: "0.7" },
-      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.6" },
-      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.5" },
+      // Heart Disease
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Chest pain")!.id, weight: "0.9" },
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Shortness of breath")!.id, weight: "0.8" },
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Fatigue")!.id, weight: "0.7" },
+      { diseaseId: createdDiseases[7].id, symptomId: createdSymptoms.find(s => s.name === "Dizziness")!.id, weight: "0.6" },
     ];
 
     await db.insert(diseaseSymptoms).values(diseaseSymptomRelations);
