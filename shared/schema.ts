@@ -121,6 +121,49 @@ export const userHealthAssessments = pgTable("user_health_assessments", {
   notes: text("notes"),
 });
 
+// Prescription management tables
+export const prescriptions = pgTable("prescriptions", {
+  id: serial("id").primaryKey(),
+  patientId: integer("patient_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  doctorId: integer("doctor_id").notNull().references(() => doctors.id, { onDelete: "cascade" }),
+  appointmentId: integer("appointment_id").references(() => appointments.id, { onDelete: "set null" }),
+  diagnosis: text("diagnosis").notNull(),
+  notes: text("notes"),
+  status: varchar("status", { length: 50 }).notNull().default("active"), // active, completed, cancelled
+  prescribedDate: timestamp("prescribed_date").defaultNow(),
+  validUntil: timestamp("valid_until"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const medications = pgTable("medications", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  genericName: varchar("generic_name", { length: 255 }),
+  category: varchar("category", { length: 100 }).notNull(),
+  dosageForm: varchar("dosage_form", { length: 100 }).notNull(), // tablet, capsule, syrup, injection
+  strength: varchar("strength", { length: 100 }),
+  manufacturer: varchar("manufacturer", { length: 255 }),
+  description: text("description"),
+  sideEffects: text("side_effects"),
+  contraindications: text("contraindications"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const prescriptionMedications = pgTable("prescription_medications", {
+  id: serial("id").primaryKey(),
+  prescriptionId: integer("prescription_id").notNull().references(() => prescriptions.id, { onDelete: "cascade" }),
+  medicationId: integer("medication_id").notNull().references(() => medications.id, { onDelete: "cascade" }),
+  dosage: varchar("dosage", { length: 100 }).notNull(),
+  frequency: varchar("frequency", { length: 100 }).notNull(),
+  duration: varchar("duration", { length: 100 }).notNull(),
+  instructions: text("instructions"),
+  quantity: integer("quantity").notNull(),
+  refills: integer("refills").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   doctorProfile: many(doctors),
@@ -188,6 +231,38 @@ export const userHealthAssessmentsRelations = relations(userHealthAssessments, (
   }),
 }));
 
+// Prescription relations
+export const prescriptionsRelations = relations(prescriptions, ({ one, many }) => ({
+  patient: one(users, {
+    fields: [prescriptions.patientId],
+    references: [users.id],
+  }),
+  doctor: one(doctors, {
+    fields: [prescriptions.doctorId],
+    references: [doctors.id],
+  }),
+  appointment: one(appointments, {
+    fields: [prescriptions.appointmentId],
+    references: [appointments.id],
+  }),
+  medications: many(prescriptionMedications),
+}));
+
+export const medicationsRelations = relations(medications, ({ many }) => ({
+  prescriptions: many(prescriptionMedications),
+}));
+
+export const prescriptionMedicationsRelations = relations(prescriptionMedications, ({ one }) => ({
+  prescription: one(prescriptions, {
+    fields: [prescriptionMedications.prescriptionId],
+    references: [prescriptions.id],
+  }),
+  medication: one(medications, {
+    fields: [prescriptionMedications.medicationId],
+    references: [medications.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -229,6 +304,24 @@ export const insertDoctorAvailabilitySchema = createInsertSchema(doctorAvailabil
   id: true,
 });
 
+// Prescription insert schemas
+export const insertPrescriptionSchema = createInsertSchema(prescriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertMedicationSchema = createInsertSchema(medications).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPrescriptionMedicationSchema = createInsertSchema(prescriptionMedications).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -240,6 +333,14 @@ export type Appointment = typeof appointments.$inferSelect;
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 export type DoctorAvailability = typeof doctorAvailability.$inferSelect;
 export type InsertDoctorAvailability = z.infer<typeof insertDoctorAvailabilitySchema>;
+
+// Prescription types
+export type Prescription = typeof prescriptions.$inferSelect;
+export type InsertPrescription = z.infer<typeof insertPrescriptionSchema>;
+export type Medication = typeof medications.$inferSelect;
+export type InsertMedication = z.infer<typeof insertMedicationSchema>;
+export type PrescriptionMedication = typeof prescriptionMedications.$inferSelect;
+export type InsertPrescriptionMedication = z.infer<typeof insertPrescriptionMedicationSchema>;
 
 // Extended types for API responses
 export type DoctorWithDetails = Doctor & {

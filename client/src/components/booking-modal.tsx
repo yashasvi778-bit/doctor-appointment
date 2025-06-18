@@ -110,7 +110,17 @@ export default function BookingModal({ isOpen, onClose, selectedDoctor }: Bookin
   };
 
   const onSubmit = (data: BookingFormData) => {
+    console.log("Form submitted with data:", data);
     if (step === 1) {
+      // Validate required fields for step 1
+      if (!data.doctorId || !data.appointmentDate || !data.appointmentTime) {
+        toast({
+          title: "Missing Information",
+          description: "Please fill in all required fields",
+          variant: "destructive",
+        });
+        return;
+      }
       setStep(2);
     } else {
       bookingMutation.mutate(data);
