@@ -478,20 +478,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async predictDisease(symptomIds: number[]): Promise<PredictionResult[]> {
-    // Simple ML algorithm: Calculate disease probability based on symptom matches
+    // Enhanced ML algorithm with weighted symptom matching
     const diseasesWithSymptoms = await this.getDiseasesWithSymptoms();
     const predictions: PredictionResult[] = [];
 
     for (const disease of diseasesWithSymptoms) {
       const diseaseSymptomIds = disease.diseaseSymptoms.map(ds => ds.symptomId);
-      const matchCount = symptomIds.filter(id => diseaseSymptomIds.includes(id)).length;
-      const totalSymptoms = diseaseSymptomIds.length;
+      const matchedSymptoms = symptomIds.filter(id => diseaseSymptomIds.includes(id));
+      const matchCount = matchedSymptoms.length;
       
       if (matchCount > 0) {
-        const probability = matchCount / Math.max(totalSymptoms, symptomIds.length);
-        const confidence = matchCount / symptomIds.length;
+        // Calculate weighted probability using symptom weights
+        let weightedScore = 0;
+        let totalPossibleWeight = 0;
         
-        if (probability > 0.1) { // Only include diseases with >10% probability
+        for (const diseaseSymptom of disease.diseaseSymptoms) {
+          const weight = parseFloat(diseaseSymptom.weight || "0.5");
+          totalPossibleWeight += weight;
+          
+          if (symptomIds.includes(diseaseSymptom.symptomId)) {
+            weightedScore += weight;
+          }
+        }
+        
+        const probability = weightedScore / totalPossibleWeight;
+        const confidence = matchCount / diseaseSymptomIds.length;
+        
+        // Include diseases with any symptom match
+        if (probability > 0.05) { // Lower threshold to catch more matches
           predictions.push({
             diseaseId: disease.id,
             diseaseName: disease.name,
@@ -505,7 +519,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     // Sort by probability descending
-    return predictions.sort((a, b) => b.probability - a.probability).slice(0, 5);
+    return predictions.sort((a, b) => b.probability - a.probability).slice(0, 8);
   }
 
   async calculateBMI(height: number, weight: number, age: number, gender: string): Promise<BMIData> {
