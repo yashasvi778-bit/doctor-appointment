@@ -97,7 +97,10 @@ export default function Navigation() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={() => window.location.href = '/api/logout'}>
+                <DropdownMenuItem onClick={() => {
+                  fetch('/api/auth/logout', { method: 'POST' });
+                  window.location.href = '/';
+                }}>
                   Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>

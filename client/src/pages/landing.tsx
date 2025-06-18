@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Search, Users, Shield } from "lucide-react";
@@ -19,12 +20,21 @@ export default function Landing() {
             </div>
             
             <div className="flex items-center space-x-4">
-              <Button 
-                onClick={() => window.location.href = '/api/login'}
-                className="bg-medical-blue hover:bg-blue-700"
-              >
-                Sign In
-              </Button>
+              <Link href="/login">
+                <Button 
+                  variant="outline"
+                  className="border-medical-blue text-medical-blue hover:bg-medical-blue hover:text-white"
+                >
+                  Sign In
+                </Button>
+              </Link>
+              <Link href="/signup">
+                <Button 
+                  className="bg-medical-blue hover:bg-blue-700"
+                >
+                  Sign Up
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
