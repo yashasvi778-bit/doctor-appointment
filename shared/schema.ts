@@ -1,0 +1,175 @@
+import {
+  pgTable,
+  text,
+  varchar,
+  timestamp,
+  jsonb,
+  index,
+  serial,
+  integer,
+  boolean,
+  date,
+  time,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table.
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table.
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  userType: varchar("user_type").notNull().default("patient"), // "patient" or "doctor"
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const specializations = pgTable("specializations", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const doctors = pgTable("doctors", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  specializationId: integer("specialization_id").notNull().references(() => specializations.id),
+  licenseNumber: varchar("license_number").notNull().unique(),
+  experience: integer("experience"), // years of experience
+  rating: integer("rating").default(0), // out of 5, stored as integer (e.g., 45 = 4.5)
+  location: varchar("location"),
+  bio: text("bio"),
+  isAvailable: boolean("is_available").default(true),
+  consultationFee: integer("consultation_fee"), // in cents
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const appointments = pgTable("appointments", {
+  id: serial("id").primaryKey(),
+  patientId: varchar("patient_id").notNull().references(() => users.id),
+  doctorId: integer("doctor_id").notNull().references(() => doctors.id),
+  appointmentDate: date("appointment_date").notNull(),
+  appointmentTime: time("appointment_time").notNull(),
+  status: varchar("status").notNull().default("pending"), // "pending", "confirmed", "completed", "cancelled"
+  reason: text("reason"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const doctorAvailability = pgTable("doctor_availability", {
+  id: serial("id").primaryKey(),
+  doctorId: integer("doctor_id").notNull().references(() => doctors.id),
+  dayOfWeek: integer("day_of_week").notNull(), // 0 = Sunday, 1 = Monday, etc.
+  startTime: time("start_time").notNull(),
+  endTime: time("end_time").notNull(),
+  isActive: boolean("is_active").default(true),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ many }) => ({
+  doctorProfile: many(doctors),
+  appointments: many(appointments),
+}));
+
+export const specializationsRelations = relations(specializations, ({ many }) => ({
+  doctors: many(doctors),
+}));
+
+export const doctorsRelations = relations(doctors, ({ one, many }) => ({
+  user: one(users, {
+    fields: [doctors.userId],
+    references: [users.id],
+  }),
+  specialization: one(specializations, {
+    fields: [doctors.specializationId],
+    references: [specializations.id],
+  }),
+  appointments: many(appointments),
+  availability: many(doctorAvailability),
+}));
+
+export const appointmentsRelations = relations(appointments, ({ one }) => ({
+  patient: one(users, {
+    fields: [appointments.patientId],
+    references: [users.id],
+  }),
+  doctor: one(doctors, {
+    fields: [appointments.doctorId],
+    references: [doctors.id],
+  }),
+}));
+
+export const doctorAvailabilityRelations = relations(doctorAvailability, ({ one }) => ({
+  doctor: one(doctors, {
+    fields: [doctorAvailability.doctorId],
+    references: [doctors.id],
+  }),
+}));
+
+// Insert schemas
+export const insertSpecializationSchema = createInsertSchema(specializations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertDoctorSchema = createInsertSchema(doctors).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAppointmentSchema = createInsertSchema(appointments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDoctorAvailabilitySchema = createInsertSchema(doctorAvailability).omit({
+  id: true,
+});
+
+// Types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+export type Specialization = typeof specializations.$inferSelect;
+export type InsertSpecialization = z.infer<typeof insertSpecializationSchema>;
+export type Doctor = typeof doctors.$inferSelect;
+export type InsertDoctor = z.infer<typeof insertDoctorSchema>;
+export type Appointment = typeof appointments.$inferSelect;
+export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
+export type DoctorAvailability = typeof doctorAvailability.$inferSelect;
+export type InsertDoctorAvailability = z.infer<typeof insertDoctorAvailabilitySchema>;
+
+// Extended types for API responses
+export type DoctorWithDetails = Doctor & {
+  user: User;
+  specialization: Specialization;
+  availability?: DoctorAvailability[];
+};
+
+export type AppointmentWithDetails = Appointment & {
+  patient: User;
+  doctor: Doctor & {
+    user: User;
+    specialization: Specialization;
+  };
+};

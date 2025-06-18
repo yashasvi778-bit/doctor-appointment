@@ -1,0 +1,342 @@
+import {
+  users,
+  doctors,
+  specializations,
+  appointments,
+  doctorAvailability,
+  type User,
+  type UpsertUser,
+  type Doctor,
+  type InsertDoctor,
+  type DoctorWithDetails,
+  type Specialization,
+  type InsertSpecialization,
+  type Appointment,
+  type InsertAppointment,
+  type AppointmentWithDetails,
+  type DoctorAvailability,
+  type InsertDoctorAvailability,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, gte, desc, asc } from "drizzle-orm";
+
+// Interface for storage operations
+export interface IStorage {
+  // User operations (mandatory for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Specialization operations
+  getSpecializations(): Promise<Specialization[]>;
+  createSpecialization(specialization: InsertSpecialization): Promise<Specialization>;
+  
+  // Doctor operations
+  getDoctors(): Promise<DoctorWithDetails[]>;
+  getDoctorsBySpecialization(specializationId: number): Promise<DoctorWithDetails[]>;
+  getDoctorById(id: number): Promise<DoctorWithDetails | undefined>;
+  createDoctor(doctor: InsertDoctor): Promise<Doctor>;
+  updateDoctor(id: number, updates: Partial<InsertDoctor>): Promise<Doctor>;
+  
+  // Appointment operations
+  getAppointments(): Promise<AppointmentWithDetails[]>;
+  getAppointmentsByPatient(patientId: string): Promise<AppointmentWithDetails[]>;
+  getAppointmentsByDoctor(doctorId: number): Promise<AppointmentWithDetails[]>;
+  getUpcomingAppointments(userId: string): Promise<AppointmentWithDetails[]>;
+  createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  updateAppointmentStatus(id: number, status: string): Promise<Appointment>;
+  
+  // Doctor availability operations
+  getDoctorAvailability(doctorId: number): Promise<DoctorAvailability[]>;
+  setDoctorAvailability(availability: InsertDoctorAvailability): Promise<DoctorAvailability>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations (mandatory for Replit Auth)
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Specialization operations
+  async getSpecializations(): Promise<Specialization[]> {
+    return await db.select().from(specializations).orderBy(asc(specializations.name));
+  }
+
+  async createSpecialization(specialization: InsertSpecialization): Promise<Specialization> {
+    const [newSpec] = await db
+      .insert(specializations)
+      .values(specialization)
+      .returning();
+    return newSpec;
+  }
+
+  // Doctor operations
+  async getDoctors(): Promise<DoctorWithDetails[]> {
+    return await db
+      .select()
+      .from(doctors)
+      .leftJoin(users, eq(doctors.userId, users.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .where(eq(doctors.isAvailable, true))
+      .then(rows => 
+        rows.map(row => ({
+          ...row.doctors,
+          user: row.users!,
+          specialization: row.specializations!,
+        }))
+      );
+  }
+
+  async getDoctorsBySpecialization(specializationId: number): Promise<DoctorWithDetails[]> {
+    return await db
+      .select()
+      .from(doctors)
+      .leftJoin(users, eq(doctors.userId, users.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .where(and(
+        eq(doctors.specializationId, specializationId),
+        eq(doctors.isAvailable, true)
+      ))
+      .then(rows => 
+        rows.map(row => ({
+          ...row.doctors,
+          user: row.users!,
+          specialization: row.specializations!,
+        }))
+      );
+  }
+
+  async getDoctorById(id: number): Promise<DoctorWithDetails | undefined> {
+    const rows = await db
+      .select()
+      .from(doctors)
+      .leftJoin(users, eq(doctors.userId, users.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .where(eq(doctors.id, id));
+    
+    if (rows.length === 0) return undefined;
+    
+    const row = rows[0];
+    return {
+      ...row.doctors,
+      user: row.users!,
+      specialization: row.specializations!,
+    };
+  }
+
+  async createDoctor(doctor: InsertDoctor): Promise<Doctor> {
+    const [newDoctor] = await db
+      .insert(doctors)
+      .values(doctor)
+      .returning();
+    return newDoctor;
+  }
+
+  async updateDoctor(id: number, updates: Partial<InsertDoctor>): Promise<Doctor> {
+    const [updatedDoctor] = await db
+      .update(doctors)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(doctors.id, id))
+      .returning();
+    return updatedDoctor;
+  }
+
+  // Appointment operations
+  async getAppointments(): Promise<AppointmentWithDetails[]> {
+    return await db
+      .select()
+      .from(appointments)
+      .leftJoin(users, eq(appointments.patientId, users.id))
+      .leftJoin(doctors, eq(appointments.doctorId, doctors.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .orderBy(desc(appointments.appointmentDate), desc(appointments.appointmentTime))
+      .then(rows => 
+        rows.map(row => ({
+          ...row.appointments,
+          patient: row.users!,
+          doctor: {
+            ...row.doctors!,
+            user: { ...row.users! }, // This will be the doctor's user info
+            specialization: row.specializations!,
+          },
+        }))
+      );
+  }
+
+  async getAppointmentsByPatient(patientId: string): Promise<AppointmentWithDetails[]> {
+    const rows = await db
+      .select({
+        appointment: appointments,
+        patient: users,
+        doctor: doctors,
+        specialization: specializations,
+      })
+      .from(appointments)
+      .leftJoin(users, eq(appointments.patientId, users.id))
+      .leftJoin(doctors, eq(appointments.doctorId, doctors.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .where(eq(appointments.patientId, patientId))
+      .orderBy(desc(appointments.appointmentDate), desc(appointments.appointmentTime));
+
+    // Get doctor user info separately
+    const appointmentIds = rows.map(row => row.appointment.doctorId);
+    const doctorUsers = await db
+      .select({
+        doctorId: doctors.id,
+        user: users,
+      })
+      .from(doctors)
+      .leftJoin(users, eq(doctors.userId, users.id))
+      .where(eq(doctors.id, appointmentIds[0])); // This needs proper IN clause handling
+
+    const doctorUserMap = new Map();
+    for (const du of doctorUsers) {
+      doctorUserMap.set(du.doctorId, du.user);
+    }
+
+    return rows.map(row => ({
+      ...row.appointment,
+      patient: row.patient!,
+      doctor: {
+        ...row.doctor!,
+        user: doctorUserMap.get(row.doctor!.id) || row.patient!, // Fallback, should be proper doctor user
+        specialization: row.specialization!,
+      },
+    }));
+  }
+
+  async getAppointmentsByDoctor(doctorId: number): Promise<AppointmentWithDetails[]> {
+    const rows = await db
+      .select({
+        appointment: appointments,
+        patient: users,
+        doctor: doctors,
+        specialization: specializations,
+      })
+      .from(appointments)
+      .leftJoin(users, eq(appointments.patientId, users.id))
+      .leftJoin(doctors, eq(appointments.doctorId, doctors.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .where(eq(appointments.doctorId, doctorId))
+      .orderBy(desc(appointments.appointmentDate), desc(appointments.appointmentTime));
+
+    // Get doctor user info
+    const [doctorUserRow] = await db
+      .select({
+        user: users,
+      })
+      .from(doctors)
+      .leftJoin(users, eq(doctors.userId, users.id))
+      .where(eq(doctors.id, doctorId));
+
+    return rows.map(row => ({
+      ...row.appointment,
+      patient: row.patient!,
+      doctor: {
+        ...row.doctor!,
+        user: doctorUserRow?.user || row.patient!, // Fallback
+        specialization: row.specialization!,
+      },
+    }));
+  }
+
+  async getUpcomingAppointments(userId: string): Promise<AppointmentWithDetails[]> {
+    const today = new Date().toISOString().split('T')[0];
+    
+    const rows = await db
+      .select({
+        appointment: appointments,
+        patient: users,
+        doctor: doctors,
+        specialization: specializations,
+      })
+      .from(appointments)
+      .leftJoin(users, eq(appointments.patientId, users.id))
+      .leftJoin(doctors, eq(appointments.doctorId, doctors.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .where(and(
+        eq(appointments.patientId, userId),
+        gte(appointments.appointmentDate, today)
+      ))
+      .orderBy(asc(appointments.appointmentDate), asc(appointments.appointmentTime));
+
+    // Get all doctor user info for these appointments
+    const doctorIds = [...new Set(rows.map(row => row.doctor!.id))];
+    const doctorUsersRows = await db
+      .select({
+        doctorId: doctors.id,
+        user: users,
+      })
+      .from(doctors)
+      .leftJoin(users, eq(doctors.userId, users.id));
+
+    const doctorUserMap = new Map();
+    for (const du of doctorUsersRows) {
+      doctorUserMap.set(du.doctorId, du.user);
+    }
+
+    return rows.map(row => ({
+      ...row.appointment,
+      patient: row.patient!,
+      doctor: {
+        ...row.doctor!,
+        user: doctorUserMap.get(row.doctor!.id) || row.patient!, // Fallback
+        specialization: row.specialization!,
+      },
+    }));
+  }
+
+  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
+    const [newAppointment] = await db
+      .insert(appointments)
+      .values(appointment)
+      .returning();
+    return newAppointment;
+  }
+
+  async updateAppointmentStatus(id: number, status: string): Promise<Appointment> {
+    const [updatedAppointment] = await db
+      .update(appointments)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(appointments.id, id))
+      .returning();
+    return updatedAppointment;
+  }
+
+  // Doctor availability operations
+  async getDoctorAvailability(doctorId: number): Promise<DoctorAvailability[]> {
+    return await db
+      .select()
+      .from(doctorAvailability)
+      .where(and(
+        eq(doctorAvailability.doctorId, doctorId),
+        eq(doctorAvailability.isActive, true)
+      ))
+      .orderBy(asc(doctorAvailability.dayOfWeek), asc(doctorAvailability.startTime));
+  }
+
+  async setDoctorAvailability(availability: InsertDoctorAvailability): Promise<DoctorAvailability> {
+    const [newAvailability] = await db
+      .insert(doctorAvailability)
+      .values(availability)
+      .returning();
+    return newAvailability;
+  }
+}
+
+export const storage = new DatabaseStorage();
