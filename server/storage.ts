@@ -482,10 +482,15 @@ export class DatabaseStorage implements IStorage {
     const diseasesWithSymptoms = await this.getDiseasesWithSymptoms();
     const predictions: PredictionResult[] = [];
 
+    console.log(`Predicting for symptom IDs: ${symptomIds.join(', ')}`);
+    console.log(`Found ${diseasesWithSymptoms.length} diseases with symptoms`);
+
     for (const disease of diseasesWithSymptoms) {
       const diseaseSymptomIds = disease.diseaseSymptoms.map(ds => ds.symptomId);
       const matchedSymptoms = symptomIds.filter(id => diseaseSymptomIds.includes(id));
       const matchCount = matchedSymptoms.length;
+      
+      console.log(`Disease: ${disease.name}, Symptoms: [${diseaseSymptomIds.join(', ')}], Matches: ${matchCount}`);
       
       if (matchCount > 0) {
         // Calculate weighted probability using symptom weights
@@ -498,11 +503,14 @@ export class DatabaseStorage implements IStorage {
           
           if (symptomIds.includes(diseaseSymptom.symptomId)) {
             weightedScore += weight;
+            console.log(`  Matched symptom ${diseaseSymptom.symptomId} with weight ${weight}`);
           }
         }
         
         const probability = weightedScore / totalPossibleWeight;
         const confidence = matchCount / diseaseSymptomIds.length;
+        
+        console.log(`  ${disease.name}: probability=${probability.toFixed(3)}, confidence=${confidence.toFixed(3)}`);
         
         // Include diseases with any symptom match
         if (probability > 0.05) { // Lower threshold to catch more matches
@@ -518,6 +526,7 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
+    console.log(`Final predictions: ${predictions.length} diseases found`);
     // Sort by probability descending
     return predictions.sort((a, b) => b.probability - a.probability).slice(0, 8);
   }
