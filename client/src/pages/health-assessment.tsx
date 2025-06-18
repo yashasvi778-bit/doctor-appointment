@@ -53,10 +53,10 @@ interface BMIData {
 }
 
 const bmiSchema = z.object({
-  height: z.number().min(100).max(250),
-  weight: z.number().min(20).max(300),
-  age: z.number().min(1).max(120),
-  gender: z.enum(["male", "female"]),
+  height: z.coerce.number().min(100, "Height must be at least 100cm").max(250, "Height must be at most 250cm"),
+  weight: z.coerce.number().min(20, "Weight must be at least 20kg").max(300, "Weight must be at most 300kg"),
+  age: z.coerce.number().min(1, "Age must be at least 1").max(120, "Age must be at most 120"),
+  gender: z.enum(["male", "female"], { required_error: "Please select a gender" }),
 });
 
 type BMIFormData = z.infer<typeof bmiSchema>;
@@ -146,6 +146,8 @@ export default function HealthAssessment() {
   };
 
   const onBMISubmit = (data: BMIFormData) => {
+    console.log("BMI form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
     bmiCalculationMutation.mutate(data);
   };
 
@@ -337,8 +339,8 @@ export default function HealthAssessment() {
                               <FormControl>
                                 <Input 
                                   type="number" 
-                                  {...field} 
-                                  onChange={(e) => field.onChange(Number(e.target.value))}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(e.target.value === "" ? "" : Number(e.target.value))}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -354,8 +356,8 @@ export default function HealthAssessment() {
                               <FormControl>
                                 <Input 
                                   type="number" 
-                                  {...field} 
-                                  onChange={(e) => field.onChange(Number(e.target.value))}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(e.target.value === "" ? "" : Number(e.target.value))}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -371,8 +373,8 @@ export default function HealthAssessment() {
                               <FormControl>
                                 <Input 
                                   type="number" 
-                                  {...field} 
-                                  onChange={(e) => field.onChange(Number(e.target.value))}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(e.target.value === "" ? "" : Number(e.target.value))}
                                 />
                               </FormControl>
                               <FormMessage />

@@ -111,8 +111,20 @@ export default function BookingModal({ isOpen, onClose, selectedDoctor }: Bookin
 
   const onSubmit = (data: BookingFormData) => {
     console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
+    
     if (step === 1) {
       // Validate required fields for step 1
+      const errors = form.formState.errors;
+      if (errors.doctorId || errors.appointmentDate || errors.appointmentTime) {
+        toast({
+          title: "Form Validation Error",
+          description: "Please fix the errors in the form",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       if (!data.doctorId || !data.appointmentDate || !data.appointmentTime) {
         toast({
           title: "Missing Information",
