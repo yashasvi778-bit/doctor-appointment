@@ -282,7 +282,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Prescription management routes
   app.get('/api/prescriptions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const prescriptions = await storage.getPrescriptionsByPatient(userId);
       res.json(prescriptions);
     } catch (error) {
