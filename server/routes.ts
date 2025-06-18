@@ -191,6 +191,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Health assessment routes
+  app.get('/api/symptoms', async (req, res) => {
+    try {
+      const symptoms = await storage.getSymptoms();
+      res.json(symptoms);
+    } catch (error) {
+      console.error("Error fetching symptoms:", error);
+      res.status(500).json({ message: "Failed to fetch symptoms" });
+    }
+  });
+
+  app.post('/api/health/predict-disease', isAuthenticated, async (req: any, res) => {
+    try {
+      const { symptoms: symptomIds } = req.body;
+      
+      if (!Array.isArray(symptomIds) || symptomIds.length === 0) {
+        return res.status(400).json({ message: "Invalid symptoms array" });
+      }
+
+      const predictions = await storage.predictDisease(symptomIds);
+      
+      // Save assessment to database
+      const userId = req.user.id;
+      await storage.saveHealthAssessment({
+        userId,
+        symptoms: symptomIds,
+        predictedDiseases: predictions,
+        bmiData: null,
+      });
+
+      res.json({ predictions });
+    } catch (error) {
+      console.error("Error predicting disease:", error);
+      res.status(500).json({ message: "Failed to predict disease" });
+    }
+  });
+
+  app.post('/api/health/calculate-bmi', isAuthenticated, async (req: any, res) => {
+    try {
+      const { height, weight, age, gender } = req.body;
+      
+      if (!height || !weight || !age || !gender) {
+        return res.status(400).json({ message: "Missing required BMI parameters" });
+      }
+
+      const bmiData = await storage.calculateBMI(height, weight, age, gender);
+      
+      // Save BMI data to database
+      const userId = req.user.id;
+      await storage.saveHealthAssessment({
+        userId,
+        symptoms: [],
+        predictedDiseases: null,
+        bmiData,
+      });
+
+      res.json({ bmiData });
+    } catch (error) {
+      console.error("Error calculating BMI:", error);
+      res.status(500).json({ message: "Failed to calculate BMI" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, specializations, doctors } from "@shared/schema";
+import { users, specializations, doctors, symptoms, diseases, diseaseSymptoms } from "@shared/schema";
 import bcrypt from "bcryptjs";
 
 export async function seedDatabase() {

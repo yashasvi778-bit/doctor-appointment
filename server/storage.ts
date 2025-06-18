@@ -4,6 +4,10 @@ import {
   specializations,
   appointments,
   doctorAvailability,
+  symptoms,
+  diseases,
+  diseaseSymptoms,
+  userHealthAssessments,
   type User,
   type UpsertUser,
   type Doctor,
@@ -16,6 +20,13 @@ import {
   type AppointmentWithDetails,
   type DoctorAvailability,
   type InsertDoctorAvailability,
+  type Symptom,
+  type Disease,
+  type DiseaseWithSymptoms,
+  type UserHealthAssessment,
+  type InsertUserHealthAssessment,
+  type PredictionResult,
+  type BMIData,
   loginSchema,
   signupSchema,
 } from "@shared/schema";
@@ -379,6 +390,103 @@ export class DatabaseStorage implements IStorage {
       .values(availability)
       .returning();
     return newAvailability;
+  }
+
+  // Health assessment operations
+  async getSymptoms(): Promise<Symptom[]> {
+    return await db.select().from(symptoms).orderBy(asc(symptoms.category), asc(symptoms.name));
+  }
+
+  async getDiseases(): Promise<Disease[]> {
+    return await db.select().from(diseases).orderBy(asc(diseases.name));
+  }
+
+  async getDiseasesWithSymptoms(): Promise<DiseaseWithSymptoms[]> {
+    const result = await db
+      .select()
+      .from(diseases)
+      .leftJoin(diseaseSymptoms, eq(diseases.id, diseaseSymptoms.diseaseId))
+      .leftJoin(symptoms, eq(diseaseSymptoms.symptomId, symptoms.id));
+
+    const diseasesMap = new Map<number, DiseaseWithSymptoms>();
+    
+    for (const row of result) {
+      const disease = row.diseases;
+      if (!diseasesMap.has(disease.id)) {
+        diseasesMap.set(disease.id, {
+          ...disease,
+          diseaseSymptoms: []
+        });
+      }
+      
+      if (row.disease_symptoms && row.symptoms) {
+        diseasesMap.get(disease.id)!.diseaseSymptoms.push({
+          ...row.disease_symptoms,
+          symptom: row.symptoms
+        });
+      }
+    }
+    
+    return Array.from(diseasesMap.values());
+  }
+
+  async predictDisease(symptomIds: number[]): Promise<PredictionResult[]> {
+    // Simple ML algorithm: Calculate disease probability based on symptom matches
+    const diseasesWithSymptoms = await this.getDiseasesWithSymptoms();
+    const predictions: PredictionResult[] = [];
+
+    for (const disease of diseasesWithSymptoms) {
+      const diseaseSymptomIds = disease.diseaseSymptoms.map(ds => ds.symptomId);
+      const matchCount = symptomIds.filter(id => diseaseSymptomIds.includes(id)).length;
+      const totalSymptoms = diseaseSymptomIds.length;
+      
+      if (matchCount > 0) {
+        const probability = matchCount / Math.max(totalSymptoms, symptomIds.length);
+        const confidence = matchCount / symptomIds.length;
+        
+        if (probability > 0.1) { // Only include diseases with >10% probability
+          predictions.push({
+            diseaseId: disease.id,
+            diseaseName: disease.name,
+            probability,
+            confidence,
+            recommendedSpecialization: disease.recommendedSpecialization,
+            precautions: disease.precautions || []
+          });
+        }
+      }
+    }
+
+    // Sort by probability descending
+    return predictions.sort((a, b) => b.probability - a.probability).slice(0, 5);
+  }
+
+  async calculateBMI(height: number, weight: number, age: number, gender: string): Promise<BMIData> {
+    const heightInMeters = height / 100;
+    const bmi = weight / (heightInMeters * heightInMeters);
+    
+    let category: string;
+    if (bmi < 18.5) {
+      category = "Underweight";
+    } else if (bmi < 25) {
+      category = "Normal weight";
+    } else if (bmi < 30) {
+      category = "Overweight";
+    } else {
+      category = "Obese";
+    }
+
+    return {
+      height,
+      weight,
+      bmi,
+      category
+    };
+  }
+
+  async saveHealthAssessment(assessment: InsertUserHealthAssessment): Promise<UserHealthAssessment> {
+    const [result] = await db.insert(userHealthAssessments).values(assessment).returning();
+    return result;
   }
 }
 
