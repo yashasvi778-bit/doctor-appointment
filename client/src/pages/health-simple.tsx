@@ -55,7 +55,7 @@ const symptoms = [
   { id: 20, name: "Frequent urination", description: "Increased frequency of urination", category: "Urological" }
 ];
 
-export default function HealthSimple() {
+export default function HealthAssessment() {
   const { toast } = useToast();
   const [selectedSymptoms, setSelectedSymptoms] = useState<number[]>([]);
   const [predictionResults, setPredictionResults] = useState<any[]>([]);
