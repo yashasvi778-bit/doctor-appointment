@@ -117,6 +117,7 @@ Changelog:
 - June 18, 2025. Initial setup with independent authentication system
 - June 18, 2025. Enhanced dashboard with working functionality, helpline contact, and patient reviews
 - June 18, 2025. Fixed SelectItem component errors and implemented proper doctor filtering
+- June 18, 2025. Added ML disease prediction system with symptom-based analysis and BMI calculator
 
 ## User Preferences
 
