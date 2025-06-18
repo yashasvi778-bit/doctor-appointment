@@ -40,7 +40,7 @@ export default function Doctors() {
 
   const filteredDoctors = doctors?.filter(doctor => {
     const matchesSpecialization = selectedSpecialization === "all" || doctor.specializationId.toString() === selectedSpecialization;
-    const matchesLocation = !searchLocation || doctor.location.toLowerCase().includes(searchLocation.toLowerCase());
+    const matchesLocation = !searchLocation || (doctor.location?.toLowerCase().includes(searchLocation.toLowerCase()) ?? false);
     return matchesSpecialization && matchesLocation;
   }) || [];
 

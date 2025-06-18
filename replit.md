@@ -114,7 +114,9 @@ MedBook is a full-stack web application designed for booking medical appointment
 ## Changelog
 
 Changelog:
-- June 18, 2025. Initial setup
+- June 18, 2025. Initial setup with independent authentication system
+- June 18, 2025. Enhanced dashboard with working functionality, helpline contact, and patient reviews
+- June 18, 2025. Fixed SelectItem component errors and implemented proper doctor filtering
 
 ## User Preferences
 
