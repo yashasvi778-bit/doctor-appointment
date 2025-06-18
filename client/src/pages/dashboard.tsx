@@ -13,6 +13,7 @@ import { CalendarDays, Clock, MapPin, User, Star, Phone, Mail, MessageCircle, Us
 import Navigation from "@/components/navigation";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Form,
   FormControl,
@@ -56,6 +57,7 @@ interface BMIData {
 
 export default function Dashboard() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [bmiResults, setBMIResults] = useState<BMIData | null>(null);
   
   const { data: upcomingAppointments = [], isLoading } = useQuery<AppointmentWithDetails[]>({
