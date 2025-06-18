@@ -8,10 +8,17 @@ export async function seedDatabase() {
 
     // Check if data already exists
     const existingSpecs = await db.select().from(specializations).limit(1);
-    if (existingSpecs.length > 0) {
+    const existingSymptoms = await db.select().from(symptoms).limit(1);
+    if (existingSpecs.length > 0 && existingSymptoms.length > 0) {
       console.log("Database already seeded, skipping...");
       return;
     }
+
+    // Skip creating specializations and doctors if they already exist
+    let createdSpecs = existingSpecs;
+    let createdDoctors = [];
+    
+    if (existingSpecs.length === 0) {
 
     // Create specializations
     const specializationsData = [
@@ -27,7 +34,7 @@ export async function seedDatabase() {
       { name: "Gastroenterology", description: "Digestive system disorders" },
     ];
 
-    const createdSpecs = await db.insert(specializations).values(specializationsData).returning();
+    createdSpecs = await db.insert(specializations).values(specializationsData).returning();
     console.log(`Created ${createdSpecs.length} specializations`);
 
     // Create doctor users
@@ -211,7 +218,7 @@ export async function seedDatabase() {
       },
     ];
 
-    const createdDoctors = await db.insert(doctors).values(doctorsData).returning();
+    createdDoctors = await db.insert(doctors).values(doctorsData).returning();
     console.log(`Created ${createdDoctors.length} doctors`);
 
     // Create a sample patient user
@@ -225,6 +232,11 @@ export async function seedDatabase() {
 
     const [createdPatient] = await db.insert(users).values(patientData).returning();
     console.log(`Created sample patient: ${createdPatient.email}`);
+    
+    } else {
+      // Get existing specs for disease relationships
+      createdSpecs = await db.select().from(specializations);
+    }
 
     // Create symptoms for ML disease detection
     const symptomsData = [

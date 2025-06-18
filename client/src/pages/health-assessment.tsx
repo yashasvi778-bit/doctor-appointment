@@ -33,7 +33,7 @@ const bmiSchema = z.object({
 
 type BMIFormData = z.infer<typeof bmiSchema>;
 
-export default function HealthAssessment() {
+function HealthAssessment() {
   const { toast } = useToast();
   const [selectedSymptoms, setSelectedSymptoms] = useState<number[]>([]);
   const [predictionResults, setPredictionResults] = useState<PredictionResult[]>([]);
@@ -548,3 +548,5 @@ export default function HealthAssessment() {
     </div>
   );
 }
+
+export default HealthAssessment;
