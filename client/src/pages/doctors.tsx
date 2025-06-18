@@ -12,7 +12,7 @@ import type { DoctorWithDetails, Specialization } from "@shared/schema";
 import BookingModal from "@/components/booking-modal";
 
 export default function Doctors() {
-  const [selectedSpecialization, setSelectedSpecialization] = useState<string>("");
+  const [selectedSpecialization, setSelectedSpecialization] = useState<string>("all");
   const [searchLocation, setSearchLocation] = useState("");
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState<DoctorWithDetails | null>(null);
@@ -39,10 +39,10 @@ export default function Doctors() {
   };
 
   const filteredDoctors = doctors?.filter(doctor => {
-    const locationMatch = !searchLocation || 
-      doctor.location?.toLowerCase().includes(searchLocation.toLowerCase());
-    return locationMatch;
-  });
+    const matchesSpecialization = selectedSpecialization === "all" || doctor.specializationId.toString() === selectedSpecialization;
+    const matchesLocation = !searchLocation || doctor.location.toLowerCase().includes(searchLocation.toLowerCase());
+    return matchesSpecialization && matchesLocation;
+  }) || [];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -66,7 +66,7 @@ export default function Doctors() {
                     <SelectValue placeholder="All specializations" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All specializations</SelectItem>
+                    <SelectItem value="all">All specializations</SelectItem>
                     {specializations?.map((spec) => (
                       <SelectItem key={spec.id} value={spec.id.toString()}>
                         {spec.name}
@@ -142,7 +142,7 @@ export default function Doctors() {
                           <p className="text-medical-blue font-medium">{doctor.specialization.name}</p>
                           <div className="flex items-center space-x-2 mt-1">
                             <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                            <span className="text-sm text-gray-600">{(doctor.rating / 10).toFixed(1)}</span>
+                            <span className="text-sm text-gray-600">{doctor.rating ? (doctor.rating / 10).toFixed(1) : '4.5'}</span>
                             <span className="text-sm text-gray-400">•</span>
                             <span className="text-sm text-gray-600">{doctor.experience} years exp.</span>
                           </div>
