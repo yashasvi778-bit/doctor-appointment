@@ -34,6 +34,7 @@ import { db } from "./db";
 import { eq, and, gte, desc, asc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { mongoService } from "./mongodb";
 
 // Interface for storage operations
 export interface IStorage {
@@ -104,6 +105,21 @@ export class DatabaseStorage implements IStorage {
         profileImageUrl: userData.profileImageUrl,
       })
       .returning();
+    
+    // Also save to MongoDB for dual storage
+    try {
+      await mongoService.saveUser({
+        id: user.id.toString(),
+        email: user.email,
+        firstName: user.firstName || undefined,
+        lastName: user.lastName || undefined,
+        profileImageUrl: user.profileImageUrl || undefined,
+        hashedPassword: hashedPassword,
+      });
+    } catch (error) {
+      console.error('Failed to save user to MongoDB:', error);
+      // Continue with PostgreSQL user creation even if MongoDB fails
+    }
     
     return user;
   }
