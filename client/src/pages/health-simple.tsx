@@ -149,12 +149,35 @@ export default function HealthSimple() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-white shadow-sm border-b">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50">
+      {/* Medical Background Pattern */}
+      <div className="absolute inset-0 opacity-5">
+        <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="medical-cross" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+              <g fill="#3B82F6">
+                <rect x="8" y="2" width="4" height="16"/>
+                <rect x="2" y="8" width="16" height="4"/>
+              </g>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#medical-cross)"/>
+        </svg>
+      </div>
+
+      <div className="relative bg-white shadow-sm border-b border-blue-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex items-center">
-              <h1 className="text-xl font-semibold text-gray-900">Health Assessment Center</h1>
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <Activity className="w-5 h-5 text-white" />
+                </div>
+                <h1 className="text-xl font-semibold text-gray-900">Health Assessment Center</h1>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <a href="/" className="text-sm text-gray-600 hover:text-gray-900">← Back to Home</a>
             </div>
           </div>
         </div>
@@ -162,9 +185,30 @@ export default function HealthSimple() {
 
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">AI Health Assessment</h1>
-            <p className="text-gray-600">Disease prediction and BMI calculator</p>
+          <div className="text-center mb-8 relative">
+            <div className="bg-gradient-to-r from-blue-600 to-green-600 text-white py-12 px-8 rounded-2xl shadow-lg mb-8">
+              <div className="flex items-center justify-center mb-4">
+                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                  <Brain className="w-8 h-8 text-white" />
+                </div>
+              </div>
+              <h1 className="text-4xl font-bold mb-3">AI Health Assessment</h1>
+              <p className="text-blue-100 text-lg">Advanced disease prediction and BMI analysis powered by machine learning</p>
+              <div className="flex items-center justify-center mt-6 space-x-8">
+                <div className="text-center">
+                  <div className="text-2xl font-bold">20+</div>
+                  <div className="text-sm text-blue-100">Symptoms</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">8</div>
+                  <div className="text-sm text-blue-100">Diseases</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">AI</div>
+                  <div className="text-sm text-blue-100">Powered</div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -188,14 +232,21 @@ export default function HealthSimple() {
             </TabsList>
 
             <TabsContent value="symptoms" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Select Your Symptoms</CardTitle>
-                  <CardDescription>
-                    Choose the symptoms you're experiencing. Our AI will analyze them and provide potential diagnoses.
-                  </CardDescription>
+              <Card className="overflow-hidden">
+                <CardHeader className="bg-gradient-to-r from-red-50 to-orange-50 border-b">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center">
+                      <Brain className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl text-gray-900">Select Your Symptoms</CardTitle>
+                      <CardDescription className="text-gray-600">
+                        Choose the symptoms you're experiencing. Our AI will analyze them and provide potential diagnoses.
+                      </CardDescription>
+                    </div>
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6">
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                       {symptoms.map((symptom) => (
@@ -307,14 +358,21 @@ export default function HealthSimple() {
             </TabsContent>
 
             <TabsContent value="bmi" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>BMI Calculator</CardTitle>
-                  <CardDescription>
-                    Calculate your Body Mass Index and get personalized health recommendations.
-                  </CardDescription>
+              <Card className="overflow-hidden">
+                <CardHeader className="bg-gradient-to-r from-green-50 to-blue-50 border-b">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
+                      <Calculator className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl text-gray-900">BMI Calculator</CardTitle>
+                      <CardDescription className="text-gray-600">
+                        Calculate your Body Mass Index and get personalized health recommendations.
+                      </CardDescription>
+                    </div>
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6">
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onBMISubmit)} className="space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -409,16 +467,28 @@ export default function HealthSimple() {
               </Card>
 
               {bmiResults && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Your BMI Results</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-center space-y-4">
-                      <div className="text-4xl font-bold text-blue-600">
-                        {bmiResults.bmi.toFixed(1)}
+                <Card className="overflow-hidden border-2 border-green-200">
+                  <CardHeader className="bg-gradient-to-r from-green-600 to-blue-600 text-white">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                        <TrendingUp className="w-5 h-5 text-white" />
                       </div>
-                      <Badge className={getBMIColor(bmiResults.category)} variant="secondary">
+                      <CardTitle className="text-xl">Your BMI Results</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-8">
+                    <div className="text-center space-y-6">
+                      <div className="relative">
+                        <div className="w-32 h-32 mx-auto bg-gradient-to-br from-blue-100 to-green-100 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+                          <div className="text-center">
+                            <div className="text-3xl font-bold text-gray-800">
+                              {bmiResults.bmi.toFixed(1)}
+                            </div>
+                            <div className="text-sm text-gray-600">BMI</div>
+                          </div>
+                        </div>
+                      </div>
+                      <Badge className={`${getBMIColor(bmiResults.category)} text-lg px-4 py-2`} variant="secondary">
                         {bmiResults.category}
                       </Badge>
                       
