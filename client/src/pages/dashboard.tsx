@@ -84,7 +84,8 @@ export default function Dashboard() {
 
   const bmiCalculationMutation = useMutation({
     mutationFn: async (data: BMIFormData) => {
-      return await apiRequest("POST", "/api/health/calculate-bmi", data);
+      const response = await apiRequest("POST", "/api/health/calculate-bmi", data);
+      return await response.json();
     },
     onSuccess: (response: any) => {
       console.log("BMI Response:", response);
