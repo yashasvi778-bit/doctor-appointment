@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,9 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Activity, Calculator, Brain, TrendingUp } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import Navigation from "@/components/navigation";
-import { useAuth } from "@/hooks/useAuth";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
   Form,
@@ -23,12 +21,41 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import type { Symptom, PredictionResult, BMIData } from "@shared/schema";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface Symptom {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+}
+
+interface PredictionResult {
+  diseaseId: number;
+  diseaseName: string;
+  probability: number;
+  confidence: number;
+  recommendedSpecialization?: string;
+  precautions: string[];
+}
+
+interface BMIData {
+  height: number;
+  weight: number;
+  bmi: number;
+  category: string;
+}
 
 const bmiSchema = z.object({
-  height: z.number().min(50, "Height must be at least 50cm").max(250, "Height must be less than 250cm"),
-  weight: z.number().min(20, "Weight must be at least 20kg").max(300, "Weight must be less than 300kg"),
-  age: z.number().min(1, "Age must be at least 1").max(120, "Age must be less than 120"),
+  height: z.number().min(100).max(250),
+  weight: z.number().min(20).max(300),
+  age: z.number().min(1).max(120),
   gender: z.enum(["male", "female"]),
 });
 
@@ -36,7 +63,6 @@ type BMIFormData = z.infer<typeof bmiSchema>;
 
 export default function HealthAssessment() {
   const { toast } = useToast();
-  const { isAuthenticated } = useAuth();
   const [selectedSymptoms, setSelectedSymptoms] = useState<number[]>([]);
   const [predictionResults, setPredictionResults] = useState<PredictionResult[]>([]);
   const [bmiResults, setBMIResults] = useState<BMIData | null>(null);
@@ -133,177 +159,172 @@ export default function HealthAssessment() {
     }
   };
 
-  const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case 'Low': return 'bg-green-100 text-green-800';
-      case 'Medium': return 'bg-yellow-100 text-yellow-800';
-      case 'High': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navigation />
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50">
+      {/* Medical Background Pattern */}
+      <div className="absolute inset-0 opacity-5">
+        <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="medical-cross" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+              <g fill="#3B82F6">
+                <rect x="8" y="2" width="4" height="16"/>
+                <rect x="2" y="8" width="16" height="4"/>
+              </g>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#medical-cross)"/>
+        </svg>
+      </div>
+
+      <div className="relative bg-white shadow-sm border-b border-blue-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between h-16">
+            <div className="flex items-center">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <Activity className="w-5 h-5 text-white" />
+                </div>
+                <h1 className="text-xl font-semibold text-gray-900">Health Assessment Center</h1>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <a href="/" className="text-sm text-gray-600 hover:text-gray-900">← Back to Home</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Health Assessment Center</h1>
-            <p className="text-gray-600">AI-powered health insights and BMI calculator</p>
+          <div className="text-center mb-8 relative">
+            <div className="bg-gradient-to-r from-blue-600 to-green-600 text-white py-12 px-8 rounded-2xl shadow-lg mb-8">
+              <div className="flex items-center justify-center mb-4">
+                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                  <Brain className="w-8 h-8 text-white" />
+                </div>
+              </div>
+              <h1 className="text-4xl font-bold mb-3">AI Health Assessment</h1>
+              <p className="text-blue-100 text-lg">Advanced disease prediction and BMI analysis powered by machine learning</p>
+              <div className="flex items-center justify-center mt-6 space-x-8">
+                <div className="text-center">
+                  <div className="text-2xl font-bold">20+</div>
+                  <div className="text-sm text-blue-100">Symptoms</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">8</div>
+                  <div className="text-sm text-blue-100">Diseases</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">AI</div>
+                  <div className="text-sm text-blue-100">Powered</div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="symptoms" className="flex items-center gap-2">
                 <Brain className="w-4 h-4" />
-                Symptoms
-              </TabsTrigger>
-              <TabsTrigger value="results" className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4" />
-                Results
+                Symptoms ({selectedSymptoms.length})
               </TabsTrigger>
               <TabsTrigger value="bmi" className="flex items-center gap-2">
                 <Calculator className="w-4 h-4" />
                 BMI Calculator
               </TabsTrigger>
-              <TabsTrigger value="insights" className="flex items-center gap-2">
+              <TabsTrigger value="results" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
+                Results ({predictionResults.length})
+              </TabsTrigger>
+              <TabsTrigger value="insights" className="flex items-center gap-2">
+                <Activity className="w-4 h-4" />
                 Health Insights
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="symptoms" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Select Your Symptoms</CardTitle>
-                  <CardDescription>
-                    Choose the symptoms you're experiencing. Our AI will analyze them and provide potential diagnoses.
-                  </CardDescription>
+              <Card className="overflow-hidden">
+                <CardHeader className="bg-gradient-to-r from-red-50 to-orange-50 border-b">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center">
+                      <Brain className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl text-gray-900">Select Your Symptoms</CardTitle>
+                      <CardDescription className="text-gray-600">
+                        Choose the symptoms you're experiencing. Our AI will analyze them and provide potential diagnoses.
+                      </CardDescription>
+                    </div>
+                  </div>
                 </CardHeader>
-                <CardContent>
-                  {symptomsLoading ? (
-                    <div className="text-center py-8">Loading symptoms...</div>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {symptoms.map((symptom) => (
-                          <div
-                            key={symptom.id}
-                            className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                              selectedSymptoms.includes(symptom.id)
-                                ? 'border-medical-blue bg-blue-50'
-                                : 'border-gray-200 hover:bg-gray-50'
-                            }`}
-                            onClick={() => handleSymptomToggle(symptom.id)}
-                          >
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {symptoms.map((symptom) => (
+                        <div
+                          key={symptom.id}
+                          className={`p-3 border rounded-lg cursor-pointer transition-all ${
+                            selectedSymptoms.includes(symptom.id)
+                              ? 'border-blue-500 bg-blue-50'
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                          onClick={() => handleSymptomToggle(symptom.id)}
+                        >
+                          <div className="flex items-center space-x-2">
                             <Checkbox
                               checked={selectedSymptoms.includes(symptom.id)}
+                              onChange={() => handleSymptomToggle(symptom.id)}
                             />
-                            <div>
-                              <p className="font-medium text-gray-900">{symptom.name}</p>
-                              {symptom.description && (
-                                <p className="text-xs text-gray-600">{symptom.description}</p>
-                              )}
+                            <div className="flex-1">
+                              <div className="font-medium text-sm">{symptom.name}</div>
+                              <div className="text-xs text-gray-500">{symptom.description}</div>
                               <Badge variant="outline" className="text-xs mt-1">
                                 {symptom.category}
                               </Badge>
                             </div>
                           </div>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-4 border-t">
-                        <p className="text-sm text-gray-600">
-                          Selected: {selectedSymptoms.length} symptoms
-                        </p>
-                        <Button
-                          onClick={handlePredictDisease}
-                          disabled={selectedSymptoms.length === 0 || diseasePredictionMutation.isPending}
-                          className="bg-medical-blue hover:bg-blue-700"
-                        >
-                          {diseasePredictionMutation.isPending ? "Analyzing..." : "Predict Conditions"}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="results" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>AI Disease Prediction Results</CardTitle>
-                  <CardDescription>
-                    Based on your selected symptoms, here are potential conditions to consider.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {predictionResults.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500">
-                      <Brain className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-                      <p>No predictions available. Please select symptoms first.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {predictionResults.map((result, index) => (
-                        <div key={index} className="p-6 border rounded-lg bg-white shadow-sm">
-                          <div className="flex items-start justify-between mb-4">
-                            <div>
-                              <h3 className="text-lg font-semibold text-gray-900">
-                                {result.diseaseName}
-                              </h3>
-                              <div className="flex items-center gap-2 mt-1">
-                                <Badge className={getSeverityColor("Medium")} variant="secondary">
-                                  {Math.round(result.probability * 100)}% Match
-                                </Badge>
-                                <Badge variant="outline">
-                                  Confidence: {Math.round(result.confidence * 100)}%
-                                </Badge>
-                              </div>
-                            </div>
-                            {result.recommendedSpecialization && (
-                              <Badge className="bg-medical-blue text-white">
-                                {result.recommendedSpecialization}
-                              </Badge>
-                            )}
-                          </div>
-
-                          {result.precautions && result.precautions.length > 0 && (
-                            <div>
-                              <h4 className="font-medium text-gray-900 mb-2">Recommended Precautions:</h4>
-                              <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
-                                {result.precautions.map((precaution, idx) => (
-                                  <li key={idx}>{precaution}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
                         </div>
                       ))}
-
-                      <Alert>
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertDescription>
-                          <strong>Disclaimer:</strong> This AI analysis is for informational purposes only. 
-                          Please consult with a healthcare professional for proper diagnosis and treatment.
-                        </AlertDescription>
-                      </Alert>
                     </div>
-                  )}
+
+                    {selectedSymptoms.length > 0 && (
+                      <div className="mt-6">
+                        <Alert>
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription>
+                            You have selected {selectedSymptoms.length} symptoms. Click below to get AI-powered disease predictions.
+                          </AlertDescription>
+                        </Alert>
+                        <Button
+                          onClick={handlePredictDisease}
+                          disabled={diseasePredictionMutation.isPending}
+                          className="w-full mt-4"
+                        >
+                          {diseasePredictionMutation.isPending ? "Analyzing..." : "Predict Diseases"}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="bmi" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>BMI Calculator</CardTitle>
-                  <CardDescription>
-                    Calculate your Body Mass Index and get personalized health recommendations.
-                  </CardDescription>
+              <Card className="overflow-hidden">
+                <CardHeader className="bg-gradient-to-r from-green-50 to-blue-50 border-b">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
+                      <Calculator className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl text-gray-900">BMI Calculator</CardTitle>
+                      <CardDescription className="text-gray-600">
+                        Calculate your Body Mass Index and get personalized health recommendations.
+                      </CardDescription>
+                    </div>
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6">
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onBMISubmit)} className="space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -314,10 +335,9 @@ export default function HealthAssessment() {
                             <FormItem>
                               <FormLabel>Height (cm)</FormLabel>
                               <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="170"
-                                  {...field}
+                                <Input 
+                                  type="number" 
+                                  {...field} 
                                   onChange={(e) => field.onChange(Number(e.target.value))}
                                 />
                               </FormControl>
@@ -325,7 +345,6 @@ export default function HealthAssessment() {
                             </FormItem>
                           )}
                         />
-
                         <FormField
                           control={form.control}
                           name="weight"
@@ -333,10 +352,9 @@ export default function HealthAssessment() {
                             <FormItem>
                               <FormLabel>Weight (kg)</FormLabel>
                               <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="70"
-                                  {...field}
+                                <Input 
+                                  type="number" 
+                                  {...field} 
                                   onChange={(e) => field.onChange(Number(e.target.value))}
                                 />
                               </FormControl>
@@ -344,7 +362,6 @@ export default function HealthAssessment() {
                             </FormItem>
                           )}
                         />
-
                         <FormField
                           control={form.control}
                           name="age"
@@ -352,10 +369,9 @@ export default function HealthAssessment() {
                             <FormItem>
                               <FormLabel>Age</FormLabel>
                               <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="25"
-                                  {...field}
+                                <Input 
+                                  type="number" 
+                                  {...field} 
                                   onChange={(e) => field.onChange(Number(e.target.value))}
                                 />
                               </FormControl>
@@ -363,33 +379,29 @@ export default function HealthAssessment() {
                             </FormItem>
                           )}
                         />
-
                         <FormField
                           control={form.control}
                           name="gender"
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>Gender</FormLabel>
-                              <FormControl>
-                                <select
-                                  {...field}
-                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  <option value="male">Male</option>
-                                  <option value="female">Female</option>
-                                </select>
-                              </FormControl>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select gender" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="male">Male</SelectItem>
+                                  <SelectItem value="female">Female</SelectItem>
+                                </SelectContent>
+                              </Select>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
                       </div>
-
-                      <Button
-                        type="submit"
-                        className="w-full bg-medical-blue hover:bg-blue-700"
-                        disabled={bmiCalculationMutation.isPending}
-                      >
+                      <Button type="submit" disabled={bmiCalculationMutation.isPending} className="w-full">
                         {bmiCalculationMutation.isPending ? "Calculating..." : "Calculate BMI"}
                       </Button>
                     </form>
@@ -398,16 +410,28 @@ export default function HealthAssessment() {
               </Card>
 
               {bmiResults && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Your BMI Results</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-center space-y-4">
-                      <div className="text-4xl font-bold text-medical-blue">
-                        {bmiResults.bmi.toFixed(1)}
+                <Card className="overflow-hidden border-2 border-green-200">
+                  <CardHeader className="bg-gradient-to-r from-green-600 to-blue-600 text-white">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                        <TrendingUp className="w-5 h-5 text-white" />
                       </div>
-                      <Badge className={getBMIColor(bmiResults.category)} variant="secondary">
+                      <CardTitle className="text-xl">Your BMI Results</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-8">
+                    <div className="text-center space-y-6">
+                      <div className="relative">
+                        <div className="w-32 h-32 mx-auto bg-gradient-to-br from-blue-100 to-green-100 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+                          <div className="text-center">
+                            <div className="text-3xl font-bold text-gray-800">
+                              {bmiResults.bmi.toFixed(1)}
+                            </div>
+                            <div className="text-sm text-gray-600">BMI</div>
+                          </div>
+                        </div>
+                      </div>
+                      <Badge className={`${getBMIColor(bmiResults.category)} text-lg px-4 py-2`} variant="secondary">
                         {bmiResults.category}
                       </Badge>
                       
@@ -432,6 +456,57 @@ export default function HealthAssessment() {
                   </CardContent>
                 </Card>
               )}
+            </TabsContent>
+
+            <TabsContent value="results" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="w-5 h-5" />
+                    Disease Prediction Results
+                  </CardTitle>
+                  <CardDescription>
+                    AI-powered analysis based on your selected symptoms
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {predictionResults.length === 0 ? (
+                    <div className="text-center py-8">
+                      <Brain className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-600">No predictions available yet. Please select symptoms and run the analysis.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {predictionResults.map((result, index) => (
+                        <div key={index} className="border rounded-lg p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <h3 className="font-semibold text-lg">{result.diseaseName}</h3>
+                            <Badge variant={result.probability > 0.7 ? "destructive" : result.probability > 0.4 ? "default" : "secondary"}>
+                              {(result.probability * 100).toFixed(1)}% match
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-gray-600 mb-3">
+                            <p><strong>Confidence:</strong> {(result.confidence * 100).toFixed(1)}%</p>
+                            {result.recommendedSpecialization && (
+                              <p><strong>Recommended Specialist:</strong> {result.recommendedSpecialization}</p>
+                            )}
+                          </div>
+                          {result.precautions.length > 0 && (
+                            <div>
+                              <h4 className="font-medium mb-2">Recommended Precautions:</h4>
+                              <ul className="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                {result.precautions.map((precaution, idx) => (
+                                  <li key={idx}>{precaution}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="insights" className="space-y-6">
@@ -478,23 +553,23 @@ export default function HealthAssessment() {
                       <div className="bg-gray-50 p-4 rounded-lg">
                         <h4 className="font-medium mb-2">Regular Check-ups</h4>
                         <p className="text-sm text-gray-600">
-                          Schedule regular health screenings and follow up with healthcare providers for preventive care.
+                          Schedule regular health screenings and consultations with healthcare professionals.
                         </p>
                       </div>
                       <div className="bg-gray-50 p-4 rounded-lg">
-                        <h4 className="font-medium mb-2">Healthy Lifestyle</h4>
+                        <h4 className="font-medium mb-2">Balanced Diet</h4>
                         <p className="text-sm text-gray-600">
-                          Maintain a balanced diet, regular exercise routine, and adequate sleep for optimal health.
+                          Maintain a balanced diet rich in fruits, vegetables, and whole grains.
                         </p>
                       </div>
                       <div className="bg-gray-50 p-4 rounded-lg">
-                        <h4 className="font-medium mb-2">Mental Health</h4>
+                        <h4 className="font-medium mb-2">Regular Exercise</h4>
                         <p className="text-sm text-gray-600">
-                          Don't neglect mental wellness. Practice stress management and seek support when needed.
+                          Engage in at least 150 minutes of moderate aerobic activity per week.
                         </p>
                       </div>
                       <div className="bg-gray-50 p-4 rounded-lg">
-                        <h4 className="font-medium mb-2">Emergency Care</h4>
+                        <h4 className="font-medium mb-2">Emergency Situations</h4>
                         <p className="text-sm text-gray-600">
                           Seek immediate medical attention for severe symptoms or emergency situations.
                         </p>

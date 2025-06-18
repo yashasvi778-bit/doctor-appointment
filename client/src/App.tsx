@@ -11,7 +11,7 @@ import Signup from "@/pages/signup";
 import Dashboard from "@/pages/dashboard";
 import Doctors from "@/pages/doctors";
 import Appointments from "@/pages/appointments";
-import HealthAssessment from "@/pages/health-simple";
+import HealthAssessment from "@/pages/health-assessment";
 import UsersPage from "@/pages/users";
 
 function Router() {
