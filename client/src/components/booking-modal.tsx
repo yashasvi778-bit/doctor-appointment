@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -75,6 +75,13 @@ export default function BookingModal({ isOpen, onClose, selectedDoctor }: Bookin
       reason: "",
     },
   });
+
+  // Update form when selectedDoctor changes
+  useEffect(() => {
+    if (selectedDoctor) {
+      form.setValue("doctorId", selectedDoctor.id.toString());
+    }
+  }, [selectedDoctor, form]);
 
   const bookingMutation = useMutation({
     mutationFn: async (data: BookingFormData) => {
