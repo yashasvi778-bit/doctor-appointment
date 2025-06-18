@@ -252,7 +252,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/health/calculate-bmi', isAuthenticated, async (req: any, res) => {
+  app.post('/api/health/calculate-bmi', async (req: any, res) => {
     try {
       const { height, weight, age, gender } = req.body;
       
@@ -279,150 +279,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Prescription management routes
-  app.get('/api/prescriptions', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.id;
-      const prescriptions = await storage.getPrescriptionsByPatient(userId);
-      res.json(prescriptions);
-    } catch (error) {
-      console.error("Error fetching prescriptions:", error);
-      res.status(500).json({ message: "Failed to fetch prescriptions" });
-    }
-  });
 
-  app.get('/api/prescriptions/:id', isAuthenticated, async (req: any, res) => {
-    try {
-      const prescriptionId = parseInt(req.params.id);
-      const prescription = await storage.getPrescriptionById(prescriptionId);
-      
-      if (!prescription) {
-        return res.status(404).json({ message: "Prescription not found" });
-      }
 
-      // Check if user has access to this prescription
-      const userId = req.user.claims.sub;
-      if (prescription.patientId !== userId && prescription.doctor.userId !== userId) {
-        return res.status(403).json({ message: "Access denied" });
-      }
 
-      res.json(prescription);
-    } catch (error) {
-      console.error("Error fetching prescription:", error);
-      res.status(500).json({ message: "Failed to fetch prescription" });
-    }
-  });
-
-  app.post('/api/prescriptions', isAuthenticated, async (req: any, res) => {
-    try {
-      const { patientId, doctorId, appointmentId, diagnosis, notes, medications, validUntil } = req.body;
-      
-      if (!patientId || !doctorId || !diagnosis || !medications || !Array.isArray(medications)) {
-        return res.status(400).json({ message: "Missing required prescription data" });
-      }
-
-      // Create prescription
-      const prescription = await storage.createPrescription({
-        patientId,
-        doctorId,
-        appointmentId: appointmentId || null,
-        diagnosis,
-        notes: notes || null,
-        validUntil: validUntil ? new Date(validUntil) : null,
-      });
-
-      // Add medications to prescription
-      for (const med of medications) {
-        await storage.addMedicationToPrescription({
-          prescriptionId: prescription.id,
-          medicationId: med.medicationId,
-          dosage: med.dosage,
-          frequency: med.frequency,
-          duration: med.duration,
-          instructions: med.instructions || null,
-          quantity: med.quantity,
-          refills: med.refills || 0,
-        });
-      }
-
-      // Return complete prescription with medications
-      const completePrescription = await storage.getPrescriptionById(prescription.id);
-      res.json(completePrescription);
-    } catch (error) {
-      console.error("Error creating prescription:", error);
-      res.status(500).json({ message: "Failed to create prescription" });
-    }
-  });
-
-  app.patch('/api/prescriptions/:id/status', isAuthenticated, async (req: any, res) => {
-    try {
-      const prescriptionId = parseInt(req.params.id);
-      const { status } = req.body;
-      
-      if (!['active', 'completed', 'cancelled'].includes(status)) {
-        return res.status(400).json({ message: "Invalid status" });
-      }
-      
-      const prescription = await storage.updatePrescriptionStatus(prescriptionId, status);
-      res.json(prescription);
-    } catch (error) {
-      console.error("Error updating prescription status:", error);
-      res.status(500).json({ message: "Failed to update prescription status" });
-    }
-  });
-
-  // Medication routes
-  app.get('/api/medications', async (req, res) => {
-    try {
-      const { category, search } = req.query;
-      
-      let medications;
-      if (search) {
-        medications = await storage.searchMedications(search as string);
-      } else if (category) {
-        medications = await storage.getMedicationsByCategory(category as string);
-      } else {
-        medications = await storage.getMedications();
-      }
-      
-      res.json(medications);
-    } catch (error) {
-      console.error("Error fetching medications:", error);
-      res.status(500).json({ message: "Failed to fetch medications" });
-    }
-  });
-
-  app.get('/api/medications/:id', async (req, res) => {
-    try {
-      const medicationId = parseInt(req.params.id);
-      const medication = await storage.getMedicationById(medicationId);
-      
-      if (!medication) {
-        return res.status(404).json({ message: "Medication not found" });
-      }
-      
-      res.json(medication);
-    } catch (error) {
-      console.error("Error fetching medication:", error);
-      res.status(500).json({ message: "Failed to fetch medication" });
-    }
-  });
-
-  app.post('/api/medications', isAuthenticated, async (req: any, res) => {
-    try {
-      const medicationData = req.body;
-      
-      if (!medicationData.name || !medicationData.category || !medicationData.dosageForm) {
-        return res.status(400).json({ message: "Missing required medication data" });
-      }
-      
-      const medication = await storage.createMedication(medicationData);
-      res.json(medication);
-    } catch (error) {
-      console.error("Error creating medication:", error);
-      res.status(500).json({ message: "Failed to create medication" });
-    }
-  });
 
   const httpServer = createServer(app);
   return httpServer;
