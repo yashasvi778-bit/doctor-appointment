@@ -10,6 +10,7 @@ import {
   boolean,
   date,
   time,
+  decimal,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -84,6 +85,42 @@ export const doctorAvailability = pgTable("doctor_availability", {
   isActive: boolean("is_active").default(true),
 });
 
+// Disease prediction tables
+export const symptoms = pgTable("symptoms", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 100 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const diseases = pgTable("diseases", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  severity: varchar("severity", { length: 50 }),
+  recommendedSpecialization: varchar("recommended_specialization", { length: 100 }),
+  precautions: text("precautions").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const diseaseSymptoms = pgTable("disease_symptoms", {
+  id: serial("id").primaryKey(),
+  diseaseId: integer("disease_id").references(() => diseases.id).notNull(),
+  symptomId: integer("symptom_id").references(() => symptoms.id).notNull(),
+  weight: varchar("weight", { length: 10 }).default("1.0"), // symptom importance weight
+});
+
+export const userHealthAssessments = pgTable("user_health_assessments", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  symptoms: integer("symptoms").array().notNull(),
+  predictedDiseases: jsonb("predicted_diseases"), // array of {diseaseId, probability, confidence}
+  bmiData: jsonb("bmi_data"), // {height, weight, bmi, category}
+  assessmentDate: timestamp("assessment_date").defaultNow(),
+  notes: text("notes"),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   doctorProfile: many(doctors),
@@ -122,6 +159,32 @@ export const doctorAvailabilityRelations = relations(doctorAvailability, ({ one 
   doctor: one(doctors, {
     fields: [doctorAvailability.doctorId],
     references: [doctors.id],
+  }),
+}));
+
+export const symptomsRelations = relations(symptoms, ({ many }) => ({
+  diseaseSymptoms: many(diseaseSymptoms),
+}));
+
+export const diseasesRelations = relations(diseases, ({ many }) => ({
+  diseaseSymptoms: many(diseaseSymptoms),
+}));
+
+export const diseaseSymptomsRelations = relations(diseaseSymptoms, ({ one }) => ({
+  disease: one(diseases, {
+    fields: [diseaseSymptoms.diseaseId],
+    references: [diseases.id],
+  }),
+  symptom: one(symptoms, {
+    fields: [diseaseSymptoms.symptomId],
+    references: [symptoms.id],
+  }),
+}));
+
+export const userHealthAssessmentsRelations = relations(userHealthAssessments, ({ one }) => ({
+  user: one(users, {
+    fields: [userHealthAssessments.userId],
+    references: [users.id],
   }),
 }));
 
@@ -191,4 +254,36 @@ export type AppointmentWithDetails = Appointment & {
     user: User;
     specialization: Specialization;
   };
+};
+
+// ML Disease Detection Types
+export type Symptom = typeof symptoms.$inferSelect;
+export type InsertSymptom = typeof symptoms.$inferInsert;
+export type Disease = typeof diseases.$inferSelect;
+export type InsertDisease = typeof diseases.$inferInsert;
+export type DiseaseSymptom = typeof diseaseSymptoms.$inferSelect;
+export type InsertDiseaseSymptom = typeof diseaseSymptoms.$inferInsert;
+export type UserHealthAssessment = typeof userHealthAssessments.$inferSelect;
+export type InsertUserHealthAssessment = typeof userHealthAssessments.$inferInsert;
+
+export type DiseaseWithSymptoms = Disease & {
+  diseaseSymptoms: (DiseaseSymptom & {
+    symptom: Symptom;
+  })[];
+};
+
+export type PredictionResult = {
+  diseaseId: number;
+  diseaseName: string;
+  probability: number;
+  confidence: number;
+  recommendedSpecialization?: string;
+  precautions: string[];
+};
+
+export type BMIData = {
+  height: number; // in cm
+  weight: number; // in kg
+  bmi: number;
+  category: string;
 };

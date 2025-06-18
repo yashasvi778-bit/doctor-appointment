@@ -57,6 +57,14 @@ export interface IStorage {
   // Doctor availability operations
   getDoctorAvailability(doctorId: number): Promise<DoctorAvailability[]>;
   setDoctorAvailability(availability: InsertDoctorAvailability): Promise<DoctorAvailability>;
+  
+  // Health assessment operations
+  getSymptoms(): Promise<Symptom[]>;
+  getDiseases(): Promise<Disease[]>;
+  getDiseasesWithSymptoms(): Promise<DiseaseWithSymptoms[]>;
+  predictDisease(symptoms: number[]): Promise<PredictionResult[]>;
+  calculateBMI(height: number, weight: number, age: number, gender: string): Promise<BMIData>;
+  saveHealthAssessment(assessment: InsertUserHealthAssessment): Promise<UserHealthAssessment>;
 }
 
 export class DatabaseStorage implements IStorage {
