@@ -88,27 +88,21 @@ export default function Prescriptions() {
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
 
   // Fetch prescriptions
-  const { data: prescriptions = [], isLoading } = useQuery({
+  const { data: prescriptions = [], isLoading, error } = useQuery({
     queryKey: ["/api/prescriptions"],
-    onError: (error: Error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to load prescriptions",
-        variant: "destructive",
-      });
-    },
   });
+
+  // Handle prescription query error
+  if (error && isUnauthorizedError(error as Error)) {
+    toast({
+      title: "Unauthorized",
+      description: "You are logged out. Logging in again...",
+      variant: "destructive",
+    });
+    setTimeout(() => {
+      window.location.href = "/api/login";
+    }, 500);
+  }
 
   // Fetch medications
   const { data: medications = [] } = useQuery({
@@ -118,10 +112,7 @@ export default function Prescriptions() {
   // Update prescription status mutation
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      return await apiRequest(`/api/prescriptions/${id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status }),
-      });
+      return await apiRequest(`/api/prescriptions/${id}/status`, "PATCH", { status });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/prescriptions"] });
@@ -139,7 +130,7 @@ export default function Prescriptions() {
     },
   });
 
-  const filteredPrescriptions = prescriptions.filter((prescription: Prescription) => {
+  const filteredPrescriptions = (prescriptions as Prescription[]).filter((prescription: Prescription) => {
     const matchesSearch = 
       prescription.diagnosis.toLowerCase().includes(searchTerm.toLowerCase()) ||
       prescription.doctor.user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -404,7 +395,7 @@ export default function Prescriptions() {
 
           <TabsContent value="medications" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {medications.map((medication: Medication) => (
+              {(medications as Medication[]).map((medication: Medication) => (
                 <Card key={medication.id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
                     <CardTitle className="text-lg">{medication.name}</CardTitle>
