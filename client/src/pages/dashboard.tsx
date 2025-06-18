@@ -1,16 +1,150 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, Clock, MapPin, User, Star, Phone, Mail, MessageCircle, Users } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { CalendarDays, Clock, MapPin, User, Star, Phone, Mail, MessageCircle, Users, Calculator, TrendingUp, MessageSquare } from "lucide-react";
 import Navigation from "@/components/navigation";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AppointmentWithDetails } from "@shared/schema";
 
+const bmiSchema = z.object({
+  height: z.coerce.number().min(100, "Height must be at least 100cm").max(250, "Height must be at most 250cm"),
+  weight: z.coerce.number().min(20, "Weight must be at least 20kg").max(300, "Weight must be at most 300kg"),
+  age: z.coerce.number().min(1, "Age must be at least 1").max(120, "Age must be at most 120"),
+  gender: z.enum(["male", "female"], { required_error: "Please select a gender" }),
+});
+
+const reviewSchema = z.object({
+  rating: z.coerce.number().min(1).max(5),
+  review: z.string().min(10, "Review must be at least 10 characters").max(500, "Review must be less than 500 characters"),
+  name: z.string().min(2, "Name must be at least 2 characters").max(50, "Name must be less than 50 characters"),
+  category: z.string().optional(),
+});
+
+type BMIFormData = z.infer<typeof bmiSchema>;
+type ReviewFormData = z.infer<typeof reviewSchema>;
+
+interface BMIData {
+  height: number;
+  weight: number;
+  bmi: number;
+  category: string;
+}
+
 export default function Dashboard() {
+  const { toast } = useToast();
+  const [bmiResults, setBMIResults] = useState<BMIData | null>(null);
+  
   const { data: upcomingAppointments = [], isLoading } = useQuery<AppointmentWithDetails[]>({
     queryKey: ['/api/appointments/upcoming']
   });
+
+  const bmiForm = useForm<BMIFormData>({
+    resolver: zodResolver(bmiSchema),
+    defaultValues: {
+      height: 170,
+      weight: 70,
+      age: 25,
+      gender: "male",
+    },
+  });
+
+  const reviewForm = useForm<ReviewFormData>({
+    resolver: zodResolver(reviewSchema),
+    defaultValues: {
+      rating: 5,
+      review: "",
+      name: "",
+      category: "",
+    },
+  });
+
+  const bmiCalculationMutation = useMutation({
+    mutationFn: async (data: BMIFormData) => {
+      return await apiRequest("POST", "/api/health/calculate-bmi", data);
+    },
+    onSuccess: (data: any) => {
+      setBMIResults(data.bmiData);
+      toast({
+        title: "BMI Calculated",
+        description: `Your BMI is ${data.bmiData.bmi.toFixed(1)} (${data.bmiData.category})`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "BMI Calculation Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const reviewSubmissionMutation = useMutation({
+    mutationFn: async (data: ReviewFormData) => {
+      // For now, just simulate success - in real app would save to database
+      return Promise.resolve(data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Review Submitted",
+        description: "Thank you for your feedback! Your review helps us improve our service.",
+      });
+      reviewForm.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Review Submission Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onBMISubmit = (data: BMIFormData) => {
+    bmiCalculationMutation.mutate(data);
+  };
+
+  const onReviewSubmit = (data: ReviewFormData) => {
+    reviewSubmissionMutation.mutate(data);
+  };
+
+  const getBMIColor = (category: string) => {
+    switch (category) {
+      case 'Normal weight':
+        return 'bg-green-100 text-green-800';
+      case 'Underweight':
+        return 'bg-blue-100 text-blue-800';
+      case 'Overweight':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'Obese':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -354,6 +488,232 @@ export default function Dashboard() {
                   Read More Reviews
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* BMI Calculator Section */}
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calculator className="h-5 w-5" />
+                Quick BMI Calculator
+              </CardTitle>
+              <CardDescription>
+                Calculate your Body Mass Index instantly - no login required
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                  <Form {...bmiForm}>
+                    <form onSubmit={bmiForm.handleSubmit(onBMISubmit)} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={bmiForm.control}
+                          name="height"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Height (cm)</FormLabel>
+                              <FormControl>
+                                <Input type="number" placeholder="170" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={bmiForm.control}
+                          name="weight"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Weight (kg)</FormLabel>
+                              <FormControl>
+                                <Input type="number" placeholder="70" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={bmiForm.control}
+                          name="age"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Age</FormLabel>
+                              <FormControl>
+                                <Input type="number" placeholder="25" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={bmiForm.control}
+                          name="gender"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Gender</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select gender" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="male">Male</SelectItem>
+                                  <SelectItem value="female">Female</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <Button 
+                        type="submit" 
+                        disabled={bmiCalculationMutation.isPending} 
+                        className="w-full bg-green-600 hover:bg-green-700"
+                      >
+                        {bmiCalculationMutation.isPending ? "Calculating..." : "Calculate BMI"}
+                      </Button>
+                    </form>
+                  </Form>
+                </div>
+
+                {bmiResults && (
+                  <div className="bg-gradient-to-r from-green-50 to-blue-50 p-6 rounded-lg">
+                    <div className="text-center space-y-4">
+                      <div className="w-24 h-24 mx-auto bg-gradient-to-br from-blue-100 to-green-100 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-gray-800">
+                            {bmiResults.bmi.toFixed(1)}
+                          </div>
+                          <div className="text-xs text-gray-600">BMI</div>
+                        </div>
+                      </div>
+                      <Badge className={`${getBMIColor(bmiResults.category)} text-sm px-3 py-1`} variant="secondary">
+                        {bmiResults.category}
+                      </Badge>
+                      
+                      <div className="space-y-1 text-sm text-gray-600">
+                        <p><strong>Height:</strong> {bmiResults.height} cm</p>
+                        <p><strong>Weight:</strong> {bmiResults.weight} kg</p>
+                      </div>
+
+                      <div className={`p-3 rounded-lg text-sm ${
+                        bmiResults.category === 'Normal weight' ? 'bg-green-50 text-green-800' :
+                        bmiResults.category === 'Overweight' || bmiResults.category === 'Obese' ? 'bg-red-50 text-red-800' :
+                        bmiResults.category === 'Underweight' ? 'bg-blue-50 text-blue-800' : 'bg-yellow-50 text-yellow-800'
+                      }`}>
+                        <p>
+                          Your BMI indicates you are in the "{bmiResults.category}" category.
+                          {bmiResults.category === 'Normal weight' && " Great job maintaining a healthy weight!"}
+                          {bmiResults.category === 'Underweight' && " Consider consulting a nutritionist."}
+                          {(bmiResults.category === 'Overweight' || bmiResults.category === 'Obese') && " Consider lifestyle changes."}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Write Review Section */}
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5" />
+                Share Your Experience
+              </CardTitle>
+              <CardDescription>
+                Help us improve by sharing your experience with MedBook
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...reviewForm}>
+                <form onSubmit={reviewForm.handleSubmit(onReviewSubmit)} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={reviewForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Your Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter your name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={reviewForm.control}
+                      name="category"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Service Used (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., Cardiology, General Consultation" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
+                  <FormField
+                    control={reviewForm.control}
+                    name="rating"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Rating</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select rating" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="5">⭐⭐⭐⭐⭐ (5) - Excellent</SelectItem>
+                            <SelectItem value="4">⭐⭐⭐⭐ (4) - Very Good</SelectItem>
+                            <SelectItem value="3">⭐⭐⭐ (3) - Good</SelectItem>
+                            <SelectItem value="2">⭐⭐ (2) - Fair</SelectItem>
+                            <SelectItem value="1">⭐ (1) - Poor</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={reviewForm.control}
+                    name="review"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Your Review</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Tell us about your experience with MedBook..." 
+                            className="min-h-[100px]"
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <Button 
+                    type="submit" 
+                    disabled={reviewSubmissionMutation.isPending}
+                    className="w-full bg-medical-blue hover:bg-blue-700"
+                  >
+                    {reviewSubmissionMutation.isPending ? "Submitting..." : "Submit Review"}
+                  </Button>
+                </form>
+              </Form>
             </CardContent>
           </Card>
         </div>
