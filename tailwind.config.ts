@@ -51,6 +51,10 @@ export default {
           "4": "var(--chart-4)",
           "5": "var(--chart-5)",
         },
+        "medical-blue": "var(--medical-blue)",
+        "medical-green": "var(--medical-green)",
+        "medical-red": "var(--medical-red)",
+        "medical-slate": "var(--medical-slate)",
         sidebar: {
           DEFAULT: "var(--sidebar-background)",
           foreground: "var(--sidebar-foreground)",
