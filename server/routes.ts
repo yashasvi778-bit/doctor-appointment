@@ -1,20 +1,24 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 import { insertAppointmentSchema, insertDoctorSchema, insertSpecializationSchema } from "@shared/schema";
+import { seedDatabase } from "./seed";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+  
+  // Seed database with sample data
+  await seedDatabase();
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
+      const user = req.user;
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -85,7 +89,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/doctors', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const validatedData = insertDoctorSchema.parse({
         ...req.body,
         userId,
@@ -106,7 +110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Appointments routes
   app.get('/api/appointments', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const appointments = await storage.getAppointmentsByPatient(userId);
       res.json(appointments);
     } catch (error) {
@@ -117,7 +121,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/appointments/upcoming', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const appointments = await storage.getUpcomingAppointments(userId);
       res.json(appointments);
     } catch (error) {
@@ -128,7 +132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/appointments', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const validatedData = insertAppointmentSchema.parse({
         ...req.body,
         patientId: userId,
