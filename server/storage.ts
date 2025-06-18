@@ -45,6 +45,7 @@ export interface IStorage {
   
   // User operations
   getUser(id: number): Promise<User | undefined>;
+  getUsers(): Promise<User[]>;
   createUser(user: UpsertUser): Promise<User>;
   
   // Specialization operations
@@ -133,6 +134,10 @@ export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 
   async createUser(userData: UpsertUser): Promise<User> {
