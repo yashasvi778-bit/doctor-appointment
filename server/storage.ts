@@ -8,6 +8,9 @@ import {
   diseases,
   diseaseSymptoms,
   userHealthAssessments,
+  prescriptions,
+  medications,
+  prescriptionMedications,
   type User,
   type UpsertUser,
   type Doctor,
@@ -27,11 +30,18 @@ import {
   type InsertUserHealthAssessment,
   type PredictionResult,
   type BMIData,
+  type Prescription,
+  type InsertPrescription,
+  type PrescriptionWithDetails,
+  type Medication,
+  type InsertMedication,
+  type PrescriptionMedication,
+  type InsertPrescriptionMedication,
   loginSchema,
   signupSchema,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, gte, desc, asc } from "drizzle-orm";
+import { eq, and, gte, desc, asc, like, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { mongoService } from "./mongodb";
@@ -78,6 +88,22 @@ export interface IStorage {
   predictDisease(symptoms: number[]): Promise<PredictionResult[]>;
   calculateBMI(height: number, weight: number, age: number, gender: string): Promise<BMIData>;
   saveHealthAssessment(assessment: InsertUserHealthAssessment): Promise<UserHealthAssessment>;
+
+  // Prescription management operations
+  getPrescriptions(): Promise<PrescriptionWithDetails[]>;
+  getPrescriptionsByPatient(patientId: number): Promise<PrescriptionWithDetails[]>;
+  getPrescriptionsByDoctor(doctorId: number): Promise<PrescriptionWithDetails[]>;
+  getPrescriptionById(id: number): Promise<PrescriptionWithDetails | undefined>;
+  createPrescription(prescription: InsertPrescription): Promise<Prescription>;
+  updatePrescriptionStatus(id: number, status: string): Promise<Prescription>;
+  addMedicationToPrescription(prescriptionMedication: InsertPrescriptionMedication): Promise<PrescriptionMedication>;
+  
+  // Medication operations
+  getMedications(): Promise<Medication[]>;
+  getMedicationById(id: number): Promise<Medication | undefined>;
+  getMedicationsByCategory(category: string): Promise<Medication[]>;
+  createMedication(medication: InsertMedication): Promise<Medication>;
+  searchMedications(query: string): Promise<Medication[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -508,6 +534,262 @@ export class DatabaseStorage implements IStorage {
   async saveHealthAssessment(assessment: InsertUserHealthAssessment): Promise<UserHealthAssessment> {
     const [result] = await db.insert(userHealthAssessments).values(assessment).returning();
     return result;
+  }
+
+  // Prescription management operations
+  async getPrescriptions(): Promise<PrescriptionWithDetails[]> {
+    const rows = await db
+      .select({
+        prescription: prescriptions,
+        patient: users,
+        doctor: doctors,
+        doctorUser: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          profileImageUrl: users.profileImageUrl,
+        },
+        specialization: specializations,
+        appointment: appointments,
+      })
+      .from(prescriptions)
+      .leftJoin(users, eq(prescriptions.patientId, users.id))
+      .leftJoin(doctors, eq(prescriptions.doctorId, doctors.id))
+      .leftJoin(users as any, eq(doctors.userId, users.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .leftJoin(appointments, eq(prescriptions.appointmentId, appointments.id))
+      .orderBy(desc(prescriptions.prescribedDate));
+
+    // Get medications for each prescription
+    const prescriptionIds = rows.map(row => row.prescription.id);
+    const medicationsData = await db
+      .select({
+        prescriptionMedication: prescriptionMedications,
+        medication: medications,
+      })
+      .from(prescriptionMedications)
+      .leftJoin(medications, eq(prescriptionMedications.medicationId, medications.id))
+      .where(eq(prescriptionMedications.prescriptionId, prescriptionIds[0] || 0));
+
+    return rows.map(row => ({
+      ...row.prescription,
+      patient: row.patient!,
+      doctor: {
+        ...row.doctor!,
+        user: row.doctorUser!,
+        specialization: row.specialization!,
+      },
+      appointment: row.appointment,
+      medications: medicationsData
+        .filter(med => med.prescriptionMedication.prescriptionId === row.prescription.id)
+        .map(med => ({
+          ...med.prescriptionMedication,
+          medication: med.medication!,
+        })),
+    }));
+  }
+
+  async getPrescriptionsByPatient(patientId: number): Promise<PrescriptionWithDetails[]> {
+    const rows = await db
+      .select({
+        prescription: prescriptions,
+        patient: users,
+        doctor: doctors,
+        doctorUser: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          profileImageUrl: users.profileImageUrl,
+        },
+        specialization: specializations,
+        appointment: appointments,
+      })
+      .from(prescriptions)
+      .leftJoin(users, eq(prescriptions.patientId, users.id))
+      .leftJoin(doctors, eq(prescriptions.doctorId, doctors.id))
+      .leftJoin(users as any, eq(doctors.userId, users.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .leftJoin(appointments, eq(prescriptions.appointmentId, appointments.id))
+      .where(eq(prescriptions.patientId, patientId))
+      .orderBy(desc(prescriptions.prescribedDate));
+
+    return this.enrichPrescriptionsWithMedications(rows);
+  }
+
+  async getPrescriptionsByDoctor(doctorId: number): Promise<PrescriptionWithDetails[]> {
+    const rows = await db
+      .select({
+        prescription: prescriptions,
+        patient: users,
+        doctor: doctors,
+        doctorUser: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          profileImageUrl: users.profileImageUrl,
+        },
+        specialization: specializations,
+        appointment: appointments,
+      })
+      .from(prescriptions)
+      .leftJoin(users, eq(prescriptions.patientId, users.id))
+      .leftJoin(doctors, eq(prescriptions.doctorId, doctors.id))
+      .leftJoin(users as any, eq(doctors.userId, users.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .leftJoin(appointments, eq(prescriptions.appointmentId, appointments.id))
+      .where(eq(prescriptions.doctorId, doctorId))
+      .orderBy(desc(prescriptions.prescribedDate));
+
+    return this.enrichPrescriptionsWithMedications(rows);
+  }
+
+  async getPrescriptionById(id: number): Promise<PrescriptionWithDetails | undefined> {
+    const [row] = await db
+      .select({
+        prescription: prescriptions,
+        patient: users,
+        doctor: doctors,
+        doctorUser: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          profileImageUrl: users.profileImageUrl,
+        },
+        specialization: specializations,
+        appointment: appointments,
+      })
+      .from(prescriptions)
+      .leftJoin(users, eq(prescriptions.patientId, users.id))
+      .leftJoin(doctors, eq(prescriptions.doctorId, doctors.id))
+      .leftJoin(users as any, eq(doctors.userId, users.id))
+      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+      .leftJoin(appointments, eq(prescriptions.appointmentId, appointments.id))
+      .where(eq(prescriptions.id, id));
+
+    if (!row) return undefined;
+
+    const medicationsData = await db
+      .select({
+        prescriptionMedication: prescriptionMedications,
+        medication: medications,
+      })
+      .from(prescriptionMedications)
+      .leftJoin(medications, eq(prescriptionMedications.medicationId, medications.id))
+      .where(eq(prescriptionMedications.prescriptionId, id));
+
+    return {
+      ...row.prescription,
+      patient: row.patient!,
+      doctor: {
+        ...row.doctor!,
+        user: row.doctorUser!,
+        specialization: row.specialization!,
+      },
+      appointment: row.appointment,
+      medications: medicationsData.map(med => ({
+        ...med.prescriptionMedication,
+        medication: med.medication!,
+      })),
+    };
+  }
+
+  async createPrescription(prescription: InsertPrescription): Promise<Prescription> {
+    const [newPrescription] = await db
+      .insert(prescriptions)
+      .values(prescription)
+      .returning();
+    return newPrescription;
+  }
+
+  async updatePrescriptionStatus(id: number, status: string): Promise<Prescription> {
+    const [updatedPrescription] = await db
+      .update(prescriptions)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(prescriptions.id, id))
+      .returning();
+    return updatedPrescription;
+  }
+
+  async addMedicationToPrescription(prescriptionMedication: InsertPrescriptionMedication): Promise<PrescriptionMedication> {
+    const [newMedication] = await db
+      .insert(prescriptionMedications)
+      .values(prescriptionMedication)
+      .returning();
+    return newMedication;
+  }
+
+  // Medication operations
+  async getMedications(): Promise<Medication[]> {
+    return await db.select().from(medications).orderBy(asc(medications.category), asc(medications.name));
+  }
+
+  async getMedicationById(id: number): Promise<Medication | undefined> {
+    const [medication] = await db.select().from(medications).where(eq(medications.id, id));
+    return medication;
+  }
+
+  async getMedicationsByCategory(category: string): Promise<Medication[]> {
+    return await db
+      .select()
+      .from(medications)
+      .where(eq(medications.category, category))
+      .orderBy(asc(medications.name));
+  }
+
+  async createMedication(medication: InsertMedication): Promise<Medication> {
+    const [newMedication] = await db
+      .insert(medications)
+      .values(medication)
+      .returning();
+    return newMedication;
+  }
+
+  async searchMedications(query: string): Promise<Medication[]> {
+    return await db
+      .select()
+      .from(medications)
+      .where(
+        and(
+          ilike(medications.name, `%${query}%`),
+          ilike(medications.genericName, `%${query}%`)
+        )
+      )
+      .orderBy(asc(medications.name));
+  }
+
+  private async enrichPrescriptionsWithMedications(rows: any[]): Promise<PrescriptionWithDetails[]> {
+    if (rows.length === 0) return [];
+
+    const prescriptionIds = rows.map(row => row.prescription.id);
+    const medicationsData = await db
+      .select({
+        prescriptionMedication: prescriptionMedications,
+        medication: medications,
+      })
+      .from(prescriptionMedications)
+      .leftJoin(medications, eq(prescriptionMedications.medicationId, medications.id))
+      .where(eq(prescriptionMedications.prescriptionId, prescriptionIds[0] || 0));
+
+    return rows.map(row => ({
+      ...row.prescription,
+      patient: row.patient!,
+      doctor: {
+        ...row.doctor!,
+        user: row.doctorUser!,
+        specialization: row.specialization!,
+      },
+      appointment: row.appointment,
+      medications: medicationsData
+        .filter(med => med.prescriptionMedication.prescriptionId === row.prescription.id)
+        .map(med => ({
+          ...med.prescriptionMedication,
+          medication: med.medication!,
+        })),
+    }));
   }
 }
 

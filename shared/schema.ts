@@ -357,6 +357,25 @@ export type AppointmentWithDetails = Appointment & {
   };
 };
 
+// Prescription extended types
+export type PrescriptionWithDetails = Prescription & {
+  patient: User;
+  doctor: Doctor & {
+    user: User;
+    specialization: Specialization;
+  };
+  appointment?: Appointment;
+  medications: (PrescriptionMedication & {
+    medication: Medication;
+  })[];
+};
+
+export type MedicationWithPrescriptions = Medication & {
+  prescriptions: (PrescriptionMedication & {
+    prescription: Prescription;
+  })[];
+};
+
 // ML Disease Detection Types
 export type Symptom = typeof symptoms.$inferSelect;
 export type InsertSymptom = typeof symptoms.$inferInsert;
