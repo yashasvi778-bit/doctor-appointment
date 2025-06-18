@@ -225,7 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/health/predict-disease', async (req: any, res) => {
+  app.post('/api/health/predict-disease', isAuthenticated, async (req: any, res) => {
     try {
       const { symptoms: symptomIds } = req.body;
       
@@ -252,7 +252,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/health/calculate-bmi', async (req: any, res) => {
+  app.post('/api/health/calculate-bmi', isAuthenticated, async (req: any, res) => {
     try {
       const { height, weight, age, gender } = req.body;
       
