@@ -202,7 +202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/health/predict-disease', isAuthenticated, async (req: any, res) => {
+  app.post('/api/health/predict-disease', async (req: any, res) => {
     try {
       const { symptoms: symptomIds } = req.body;
       
@@ -228,7 +228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/health/calculate-bmi', isAuthenticated, async (req: any, res) => {
+  app.post('/api/health/calculate-bmi', async (req: any, res) => {
     try {
       const { height, weight, age, gender } = req.body;
       
@@ -238,14 +238,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const bmiData = await storage.calculateBMI(height, weight, age, gender);
       
-      // Save BMI data to database
-      const userId = req.user.id;
-      await storage.saveHealthAssessment({
-        userId,
-        symptoms: [],
-        predictedDiseases: null,
-        bmiData,
-      });
+      // Save BMI data to database only if user is authenticated
+      if (req.user && req.user.id) {
+        await storage.saveHealthAssessment({
+          userId: req.user.id,
+          symptoms: [],
+          predictedDiseases: null,
+          bmiData,
+        });
+      }
 
       res.json({ bmiData });
     } catch (error) {

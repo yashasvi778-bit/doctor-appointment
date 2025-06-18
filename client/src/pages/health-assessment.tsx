@@ -36,6 +36,7 @@ type BMIFormData = z.infer<typeof bmiSchema>;
 
 export default function HealthAssessment() {
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const [selectedSymptoms, setSelectedSymptoms] = useState<number[]>([]);
   const [predictionResults, setPredictionResults] = useState<PredictionResult[]>([]);
   const [bmiResults, setBMIResults] = useState<BMIData | null>(null);
@@ -61,11 +62,12 @@ export default function HealthAssessment() {
       return await apiRequest("POST", "/api/health/predict-disease", { symptoms: symptomIds });
     },
     onSuccess: (data: any) => {
-      setPredictionResults(data.predictions);
+      const predictions = data.predictions || [];
+      setPredictionResults(predictions);
       setActiveTab("results");
       toast({
         title: "Disease Prediction Complete",
-        description: `Found ${data.predictions.length} potential conditions based on your symptoms.`,
+        description: `Found ${predictions.length} potential conditions based on your symptoms.`,
       });
     },
     onError: (error) => {
