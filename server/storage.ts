@@ -591,31 +591,51 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPrescriptionsByPatient(patientId: number): Promise<PrescriptionWithDetails[]> {
-    const rows = await db
+    // First get prescriptions with patient info
+    const prescriptionRows = await db
       .select({
         prescription: prescriptions,
         patient: users,
-        doctor: doctors,
-        doctorUser: {
-          id: users.id,
-          firstName: users.firstName,
-          lastName: users.lastName,
-          email: users.email,
-          profileImageUrl: users.profileImageUrl,
-        },
-        specialization: specializations,
-        appointment: appointments,
       })
       .from(prescriptions)
       .leftJoin(users, eq(prescriptions.patientId, users.id))
-      .leftJoin(doctors, eq(prescriptions.doctorId, doctors.id))
-      .leftJoin(users as any, eq(doctors.userId, users.id))
-      .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
-      .leftJoin(appointments, eq(prescriptions.appointmentId, appointments.id))
       .where(eq(prescriptions.patientId, patientId))
       .orderBy(desc(prescriptions.prescribedDate));
 
-    return this.enrichPrescriptionsWithMedications(rows);
+    // Then get doctor info separately to avoid alias conflicts
+    const enrichedRows = [];
+    for (const row of prescriptionRows) {
+      const doctorInfo = await db
+        .select({
+          doctor: doctors,
+          doctorUser: users,
+          specialization: specializations,
+        })
+        .from(doctors)
+        .leftJoin(users, eq(doctors.userId, users.id))
+        .leftJoin(specializations, eq(doctors.specializationId, specializations.id))
+        .where(eq(doctors.id, row.prescription.doctorId))
+        .limit(1);
+
+      const appointmentInfo = row.prescription.appointmentId 
+        ? await db
+            .select()
+            .from(appointments)
+            .where(eq(appointments.id, row.prescription.appointmentId))
+            .limit(1)
+        : [];
+
+      enrichedRows.push({
+        prescription: row.prescription,
+        patient: row.patient,
+        doctor: doctorInfo[0]?.doctor || null,
+        doctorUser: doctorInfo[0]?.doctorUser || null,
+        specialization: doctorInfo[0]?.specialization || null,
+        appointment: appointmentInfo[0] || null,
+      });
+    }
+
+    return this.enrichPrescriptionsWithMedications(enrichedRows);
   }
 
   async getPrescriptionsByDoctor(doctorId: number): Promise<PrescriptionWithDetails[]> {
