@@ -26,9 +26,14 @@ import { z } from "zod";
 
 // Interface for storage operations
 export interface IStorage {
-  // User operations (mandatory for Replit Auth)
-  getUser(id: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
+  // Authentication operations
+  loginUser(email: string, password: string): Promise<User | null>;
+  signupUser(userData: z.infer<typeof signupSchema>): Promise<User>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  
+  // User operations
+  getUser(id: number): Promise<User | undefined>;
+  createUser(user: UpsertUser): Promise<User>;
   
   // Specialization operations
   getSpecializations(): Promise<Specialization[]>;
@@ -43,9 +48,9 @@ export interface IStorage {
   
   // Appointment operations
   getAppointments(): Promise<AppointmentWithDetails[]>;
-  getAppointmentsByPatient(patientId: string): Promise<AppointmentWithDetails[]>;
+  getAppointmentsByPatient(patientId: number): Promise<AppointmentWithDetails[]>;
   getAppointmentsByDoctor(doctorId: number): Promise<AppointmentWithDetails[]>;
-  getUpcomingAppointments(userId: string): Promise<AppointmentWithDetails[]>;
+  getUpcomingAppointments(userId: number): Promise<AppointmentWithDetails[]>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointmentStatus(id: number, status: string): Promise<Appointment>;
   
@@ -55,23 +60,50 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  // User operations (mandatory for Replit Auth)
-  async getUser(id: string): Promise<User | undefined> {
+  // Authentication operations
+  async loginUser(email: string, password: string): Promise<User | null> {
+    const user = await this.getUserByEmail(email);
+    if (!user) return null;
+    
+    const isValidPassword = await bcrypt.compare(password, user.password);
+    if (!isValidPassword) return null;
+    
+    return user;
+  }
+
+  async signupUser(userData: z.infer<typeof signupSchema>): Promise<User> {
+    const hashedPassword = await bcrypt.hash(userData.password, 10);
+    
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: userData.email,
+        password: hashedPassword,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        userType: userData.userType || "patient",
+        profileImageUrl: userData.profileImageUrl,
+      })
+      .returning();
+    
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  // User operations
+  async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
+  async createUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
       .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
       .returning();
     return user;
   }
@@ -182,7 +214,7 @@ export class DatabaseStorage implements IStorage {
       );
   }
 
-  async getAppointmentsByPatient(patientId: string): Promise<AppointmentWithDetails[]> {
+  async getAppointmentsByPatient(patientId: number): Promise<AppointmentWithDetails[]> {
     const rows = await db
       .select({
         appointment: appointments,
@@ -205,8 +237,7 @@ export class DatabaseStorage implements IStorage {
         user: users,
       })
       .from(doctors)
-      .leftJoin(users, eq(doctors.userId, users.id))
-      .where(eq(doctors.id, appointmentIds[0])); // This needs proper IN clause handling
+      .leftJoin(users, eq(doctors.userId, users.id));
 
     const doctorUserMap = new Map();
     for (const du of doctorUsers) {
@@ -259,7 +290,7 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getUpcomingAppointments(userId: string): Promise<AppointmentWithDetails[]> {
+  async getUpcomingAppointments(userId: number): Promise<AppointmentWithDetails[]> {
     const today = new Date().toISOString().split('T')[0];
     
     const rows = await db
@@ -280,7 +311,7 @@ export class DatabaseStorage implements IStorage {
       .orderBy(asc(appointments.appointmentDate), asc(appointments.appointmentTime));
 
     // Get all doctor user info for these appointments
-    const doctorIds = [...new Set(rows.map(row => row.doctor!.id))];
+    const doctorIds = Array.from(new Set(rows.map(row => row.doctor!.id)));
     const doctorUsersRows = await db
       .select({
         doctorId: doctors.id,
