@@ -191,29 +191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // MongoDB users endpoint
-  app.get('/api/mongodb/users', async (req, res) => {
-    try {
-      const { mongoService } = await import("./mongodb");
-      const users = await mongoService.getAllUsers();
-      res.json({
-        connected: mongoService.isConnected(),
-        userCount: users.length,
-        users: users.map(user => ({
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt
-        }))
-      });
-    } catch (error) {
-      console.error("Error fetching MongoDB users:", error);
-      res.status(500).json({ message: "Failed to fetch MongoDB users", error: error instanceof Error ? error.message : 'Unknown error' });
-    }
-  });
-
+  
   // Health assessment routes
   app.get('/api/symptoms', async (req, res) => {
     try {

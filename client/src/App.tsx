@@ -33,7 +33,7 @@ function Router() {
           <Route path="/login" component={Login} />
           <Route path="/signup" component={Signup} />
           <Route path="/health-assessment" component={HealthAssessment} />
-          <Route component={NotFound} />
+          <Route path="*" component={NotFound} />
         </>
       ) : (
         <>
@@ -43,7 +43,7 @@ function Router() {
 
           <Route path="/health-assessment" component={HealthAssessment} />
           <Route path="/users" component={UsersPage} />
-          <Route component={NotFound} />
+          <Route path="*" component={NotFound} />
         </>
       )}
     </Switch>

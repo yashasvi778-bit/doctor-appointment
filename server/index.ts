@@ -1,7 +1,7 @@
+import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { mongoService } from "./mongodb";
 
 const app = express();
 app.use(express.json());
@@ -38,11 +38,6 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize MongoDB connection (non-blocking)
-  mongoService.connect().catch(err => {
-    console.log('MongoDB connection failed, continuing with PostgreSQL only:', err.message);
-  });
-  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -68,8 +63,7 @@ app.use((req, res, next) => {
   const port = 5000;
   server.listen({
     port,
-    host: "0.0.0.0",
-    reusePort: true,
+    host: "127.0.0.1"
   }, () => {
     log(`serving on port ${port}`);
   });
